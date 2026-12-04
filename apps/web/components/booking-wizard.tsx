@@ -225,8 +225,8 @@ export function BookingWizard({
                 setSlotIso(null);
               }}
               className={cx(
-                "flex w-full items-center justify-between rounded-3xl border px-4 py-4 text-left",
-                item.id === serviceId ? "border-clay bg-card" : "border-line bg-card/60",
+                "flex w-full items-center justify-between rounded-[1.4rem] border px-4 py-4 text-left shadow-[0_14px_34px_-26px_rgba(36,28,23,0.5)]",
+                item.id === serviceId ? "border-clay bg-card ring-1 ring-clay" : "border-line bg-card",
               )}
             >
               <span>
@@ -251,8 +251,8 @@ export function BookingWizard({
                 setSlotIso(null);
               }}
               className={cx(
-                "flex w-full items-center gap-3 rounded-3xl border px-4 py-4 text-left",
-                item.id === staffId ? "border-clay bg-card" : "border-line bg-card/60",
+                "flex w-full items-center gap-3 rounded-[1.4rem] border px-4 py-4 text-left shadow-[0_14px_34px_-26px_rgba(36,28,23,0.5)]",
+                item.id === staffId ? "border-clay bg-card ring-1 ring-clay" : "border-line bg-card",
               )}
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-bark font-serif text-lg text-card">

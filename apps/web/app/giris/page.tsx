@@ -1,6 +1,5 @@
-import { AuthAside } from "@/components/auth-aside";
+import { AuthLayout } from "@/components/auth-aside";
 import { LoginForm } from "@/components/auth-forms";
-import { PublicHeader } from "@/components/public-header";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -20,16 +19,14 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   return (
-    <div className="hero-wash min-h-screen">
-      <PublicHeader />
-      <main className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-8 lg:grid-cols-2">
-        <AuthAside
-          kicker="SALON SAHİBİ"
-          title="Günün listesi burada."
-          text="Müşteri linkten yazar. Siz randevuyu görür, arar, tamamlar veya iptal edersiniz."
-        />
-        <LoginForm missingConfig={params.yapilandirma === "1"} />
-      </main>
-    </div>
+    <AuthLayout
+      kicker="SALON SAHİBİ"
+      title="Günün listesi burada."
+      text="Müşteri linkten yazar. Siz randevuyu görür, arar, tamamlar veya iptal edersiniz."
+      image="/brand/salon.jpg"
+      imageAlt="Koyu ahşap dolaplar, pirinç ışık ve deri koltuklu salon"
+    >
+      <LoginForm missingConfig={params.yapilandirma === "1"} />
+    </AuthLayout>
   );
 }

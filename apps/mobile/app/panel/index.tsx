@@ -20,7 +20,7 @@ import {
   todayInSalon,
   type MobileAppointment,
 } from "@/src/data";
-import { colors } from "@/src/theme";
+import { colors, serif } from "@/src/theme";
 import { ScreenTitle } from "@/src/ui";
 import type { DayOff, Salon, Staff, WorkingHour } from "@berber/shared";
 
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   chipText: { color: colors.ink, fontWeight: "600" },
   chipTextOn: { color: colors.card },
   card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 4 },
-  time: { fontSize: 22, fontWeight: "600" },
+  time: { fontFamily: serif, fontSize: 26, color: colors.ink, letterSpacing: -0.4 },
   name: { fontSize: 16, fontWeight: "700" },
   muted: { color: colors.muted },
   link: { color: colors.clay, fontWeight: "700", marginTop: 4 },

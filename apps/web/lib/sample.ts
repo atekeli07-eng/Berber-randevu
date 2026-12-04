@@ -44,7 +44,7 @@ export function sampleSalon(now = new Date()): {
     max_daily_bookings: 1,
     cancellation_cutoff_hours: 3,
     logo_path: "/ornek-logo.png",
-    cover_path: "/ornek-kapak.png",
+    cover_path: "/brand/salon.jpg",
     timezone: TZ,
     trial_ends_at: new Date(now.getTime() + 20 * 86_400_000).toISOString(),
     paid_until: null,

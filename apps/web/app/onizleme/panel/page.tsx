@@ -9,7 +9,7 @@ export default function PreviewPanelPage() {
   const sample = sampleSalon();
   const booked = sample.appointments.filter((item) => item.status === "booked");
   return (
-    <main className="mx-auto max-w-5xl space-y-8 px-4 py-6">
+    <main className="mx-auto min-h-screen max-w-5xl space-y-8 bg-paper px-4 py-8 md:px-10">
       <p className="rounded-2xl bg-warn-soft px-3 py-2 text-sm text-gold">
         Örnek veri. Düğmeler salona yazmaz; gün görünümünü ve akışı göstermek içindir.
       </p>

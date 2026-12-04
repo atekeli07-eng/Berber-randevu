@@ -1,7 +1,7 @@
 import { Redirect } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { useAuth } from "@/src/auth";
-import { colors } from "@/src/theme";
+import { colors, serif } from "@/src/theme";
 
 export default function Index() {
   const { ready, session, configError } = useAuth();
@@ -15,7 +15,7 @@ export default function Index() {
   if (configError) {
     return (
       <View style={{ flex: 1, justifyContent: "center", padding: 24, backgroundColor: colors.paper }}>
-        <Text style={{ fontSize: 28, color: colors.ink, marginBottom: 8 }}>Ayar gerekli</Text>
+        <Text style={{ fontFamily: serif, fontSize: 32, color: colors.ink, marginBottom: 8 }}>Ayar gerekli</Text>
         <Text style={{ color: colors.muted }}>{configError}</Text>
       </View>
     );

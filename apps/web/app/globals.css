@@ -12,6 +12,7 @@
   --color-clay: #8d3d28;
   --color-clay-dark: #6f2e1d;
   --color-gold: #8d6a34;
+  --color-brass: #c6a36a;
   --color-good: #1e6a45;
   --color-good-soft: #e5f3eb;
   --color-bad: #8d2e2e;
@@ -26,7 +27,10 @@
 
   body {
     min-height: 100vh;
-    background: var(--color-paper);
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(1100px 520px at 100% -8%, rgba(141, 61, 40, 0.08), transparent 55%),
+      radial-gradient(820px 440px at -12% 0%, rgba(141, 106, 52, 0.1), transparent 52%);
     color: var(--color-ink);
   }
 
@@ -40,11 +44,23 @@
   textarea {
     font: inherit;
   }
+
+  :where(.font-serif) {
+    font-variation-settings: "SOFT" 30, "WONK" 0, "opsz" 72;
+    letter-spacing: -0.03em;
+  }
 }
 
 @utility hero-wash {
   background:
-    radial-gradient(900px 420px at 100% -10%, rgba(141, 61, 40, 0.18), transparent 55%),
-    radial-gradient(640px 360px at -10% 10%, rgba(141, 106, 52, 0.16), transparent 50%),
+    radial-gradient(900px 420px at 100% -10%, rgba(141, 61, 40, 0.16), transparent 55%),
+    radial-gradient(640px 360px at -10% 10%, rgba(141, 106, 52, 0.14), transparent 50%),
     var(--color-paper);
+}
+
+@utility photo-frame {
+  overflow: hidden;
+  border-radius: 1.75rem;
+  box-shadow: 0 34px 70px -36px rgba(36, 28, 23, 0.62);
+  outline: 1px solid rgba(36, 28, 23, 0.1);
 }

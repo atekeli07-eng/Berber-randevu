@@ -1,11 +1,11 @@
 import { isValidEmail, translateAuthError } from "@berber/shared";
 import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
 import { getSupabase } from "@/src/supabase";
-import { colors } from "@/src/theme";
+import { colors, serif } from "@/src/theme";
 import { ActionButton, ScreenTitle } from "@/src/ui";
 
 export default function LoginScreen() {
@@ -46,6 +46,7 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
+        <Image source={require("../assets/brand-koltuk.jpg")} style={styles.photo} accessibilityLabel="Deri berber koltuğu" />
         <Text style={styles.brand}>Berberimrandevu</Text>
         <ScreenTitle title="Panele gir" kicker="SALON SAHİBİ" />
         {configError ? <Text style={styles.error}>{configError}</Text> : null}
@@ -70,7 +71,8 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   body: { padding: 24, gap: 8 },
-  brand: { fontSize: 22, fontWeight: "700", marginBottom: 12, color: colors.ink },
+  photo: { width: "100%", height: 196, borderRadius: 22, marginBottom: 8 },
+  brand: { fontFamily: serif, fontSize: 28, marginBottom: 4, color: colors.ink },
   label: { marginTop: 8, fontWeight: "600" },
   input: {
     backgroundColor: colors.card,
