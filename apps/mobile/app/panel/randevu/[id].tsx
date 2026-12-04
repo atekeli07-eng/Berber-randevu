@@ -1,15 +1,18 @@
 import { formatLongDate, formatSlotTime, formatTurkishMobile, toTelHref, type Salon } from "@berber/shared";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Alert, Linking, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAppointment, setAppointmentStatus, type MobileAppointment } from "@/src/data";
-import { colors } from "@/src/theme";
-import { ActionButton, ScreenTitle } from "@/src/ui";
+import type { Palette } from "@/src/theme";
+import { useColors } from "@/src/theme-context";
+import { ActionButton, ScreenTitle, ThemeSwitch } from "@/src/ui";
 
 export default function AppointmentDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [salon, setSalon] = useState<Salon | null>(null);
   const [item, setItem] = useState<MobileAppointment | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +52,7 @@ export default function AppointmentDetail() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
+        <ThemeSwitch />
         <ScreenTitle title={item?.customerName ?? "Randevu"} kicker="DETAY" />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {item && salon ? (
@@ -89,11 +93,13 @@ export default function AppointmentDetail() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 20, gap: 12 },
-  line: { fontSize: 16 },
-  link: { color: colors.clay, fontWeight: "700", fontSize: 16 },
-  error: { color: colors.bad },
-  muted: { color: colors.muted },
-});
+function createStyles(colors: Palette) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.paper },
+    content: { padding: 20, gap: 12 },
+    line: { fontSize: 16, color: colors.ink },
+    link: { color: colors.clay, fontWeight: "700", fontSize: 16 },
+    error: { color: colors.bad },
+    muted: { color: colors.muted },
+  });
+}

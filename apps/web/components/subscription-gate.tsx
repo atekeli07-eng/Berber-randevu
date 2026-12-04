@@ -47,7 +47,7 @@ export function SubscriptionGate({
             : "Abonelik salon sahibine aittir. Süre yenilenince takvim yeniden açılır."}
         </p>
         {role === "owner" ? (
-          <Link href="/panel/abonelik" className="mt-6 inline-flex h-11 items-center rounded-full bg-clay px-5 text-sm font-semibold text-card">
+          <Link href="/panel/abonelik" className="mt-6 inline-flex h-11 items-center rounded-full bg-metal px-5 text-sm font-semibold text-on-gold">
             Aboneliği aç
           </Link>
         ) : null}

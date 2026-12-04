@@ -39,7 +39,7 @@ export default async function AdminSalonsPage({
             <option key={item.value} value={item.value}>{item.label}</option>
           ))}
         </select>
-        <button className="h-12 rounded-full bg-clay px-4 text-sm font-semibold text-card" type="submit">Süz</button>
+        <button className="h-12 rounded-full bg-metal px-4 text-sm font-semibold text-on-gold" type="submit">Süz</button>
       </form>
       <div className="overflow-x-auto rounded-3xl border border-line bg-card">
         <table className="w-full min-w-[720px] text-left text-sm">

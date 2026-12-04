@@ -251,14 +251,14 @@ function DayTimeline({ items, timeZone }: { items: AgendaItem[]; timeZone: strin
           return (
             <div
               key={item.id}
-              className="absolute right-2 left-16 overflow-hidden rounded-2xl bg-bark px-3 py-1.5 text-card"
+              className="absolute right-2 left-16 overflow-hidden rounded-2xl bg-ink px-3 py-1.5 text-paper"
               style={{ top, height: blockHeight }}
             >
               <p className="truncate text-xs leading-4">
                 {formatSlotTime(new Date(item.startsAt), timeZone)} · {item.staffName}
               </p>
               <p className="truncate text-sm leading-5 font-semibold">{item.customerName}</p>
-              <p className="text-[11px] leading-4 text-card/70">{APPOINTMENT_STATUS_LABEL[item.status]}</p>
+              <p className="text-[11px] leading-4 text-paper/70">{APPOINTMENT_STATUS_LABEL[item.status]}</p>
             </div>
           );
         })}

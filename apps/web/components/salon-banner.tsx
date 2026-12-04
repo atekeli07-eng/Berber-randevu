@@ -24,7 +24,7 @@ export function SalonBanner({
         {logoUrl ? (
           <img src={logoUrl} alt="" className="h-16 w-16 rounded-2xl object-cover" />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-bark font-serif text-2xl text-card">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-metal font-serif text-2xl text-on-gold">
             {salon.name.slice(0, 1)}
           </div>
         )}
@@ -37,7 +37,7 @@ export function SalonBanner({
       {salon.hours_summary ? <p className="mt-2 text-sm text-muted">{salon.hours_summary}</p> : null}
       <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
         {phoneLabel && salon.phone ? (
-          <a className="rounded-full bg-clay px-4 py-2 text-card" href={toTelHref(salon.phone)}>
+          <a className="rounded-full bg-metal px-4 py-2 text-on-gold" href={toTelHref(salon.phone)}>
             Ara · {phoneLabel}
           </a>
         ) : null}

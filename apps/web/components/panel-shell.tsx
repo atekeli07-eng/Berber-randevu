@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { ThemeToggle } from "./theme-toggle";
 import { cx } from "./ui";
 
 const LINKS = [
@@ -47,13 +48,13 @@ export function PanelShell({
 
   return (
     <div className="min-h-screen md:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col bg-bark text-card md:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col bg-bark text-on-dark md:flex">
         <div className="px-6 py-7">
           <p className="font-serif text-lg leading-none">Berberimrandevu</p>
-          <p className="mt-1 text-[11px] tracking-[0.18em] text-card/60">SALON PANELİ</p>
+          <p className="mt-1 text-[11px] tracking-[0.18em] text-gold-bright">SALON PANELİ</p>
           {logoUrl ? <img src={logoUrl} alt="" className="mt-4 h-14 w-14 rounded-2xl object-cover" /> : null}
           <p className="mt-2 font-serif text-2xl leading-tight">{salon.name}</p>
-          <p className="mt-2 truncate text-xs text-card/60">{email}</p>
+          <p className="mt-2 truncate text-xs text-on-dark/60">{email}</p>
         </div>
         <nav className="flex flex-1 flex-col gap-1 px-3">
           {links.map((link) => (
@@ -62,19 +63,27 @@ export function PanelShell({
               href={link.href}
               className={cx(
                 "rounded-2xl px-4 py-3 text-sm",
-                isActive(link.href, path) ? "bg-card text-ink" : "text-card/80 hover:bg-white/5",
+                isActive(link.href, path) ? "bg-metal text-on-gold" : "text-on-dark/80 hover:bg-white/5",
               )}
             >
               {link.label}
             </Link>
           ))}
         </nav>
-        <button type="button" onClick={signOut} className="m-3 rounded-2xl px-4 py-3 text-left text-sm text-card/70">
-          Çıkış yap
-        </button>
+        <div className="m-3 space-y-2">
+          <ThemeToggle onDark />
+          <button type="button" onClick={signOut} className="w-full rounded-2xl px-4 py-3 text-left text-sm text-on-dark/70">
+            Çıkış yap
+          </button>
+        </div>
       </aside>
 
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 pb-28 md:px-8 md:pb-10">{children}</div>
+      <div className="mx-auto w-full max-w-5xl px-4 py-6 pb-28 md:px-8 md:pb-10">
+        <div className="mb-4 flex justify-end md:hidden">
+          <ThemeToggle />
+        </div>
+        {children}
+      </div>
 
       <nav
         className="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-card md:hidden"

@@ -12,9 +12,9 @@ export function Button({
   variant?: "primary" | "ghost" | "danger" | "quiet";
 }) {
   const styles = {
-    primary: "bg-clay text-card hover:bg-clay-dark",
-    ghost: "border border-line bg-card text-ink hover:border-ink",
-    danger: "bg-bad text-card hover:opacity-90",
+    primary: "bg-metal text-on-gold hover:bg-metal-deep",
+    ghost: "border border-line bg-card text-ink hover:border-metal",
+    danger: "bg-bad-solid text-on-dark hover:opacity-90",
     quiet: "text-muted hover:text-ink",
   }[variant];
   return (
@@ -48,7 +48,7 @@ export function Field({
 }
 
 export const inputClass =
-  "h-12 w-full rounded-2xl border border-line bg-card px-3 text-base outline-none transition placeholder:text-muted/70 focus:border-clay";
+  "h-12 w-full rounded-2xl border border-line bg-card px-3 text-base text-ink outline-none transition placeholder:text-muted/70 focus:border-metal";
 
 export function Notice({
   tone = "bad",

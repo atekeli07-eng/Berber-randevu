@@ -3,6 +3,7 @@
 import { AppointmentsBoard } from "@/components/appointments-board";
 import { DashboardView } from "@/components/dashboard-view";
 import { formatDayHeading, formatSalonAddress, resolveSalonImage } from "@berber/shared";
+import { ThemeBar } from "@/components/theme-toggle";
 import { sampleSalon } from "@/lib/sample";
 
 export default function PreviewPanelPage() {
@@ -10,6 +11,7 @@ export default function PreviewPanelPage() {
   const booked = sample.appointments.filter((item) => item.status === "booked");
   return (
     <main className="mx-auto max-w-5xl space-y-8 px-4 py-6">
+      <ThemeBar />
       <p className="rounded-2xl bg-warn-soft px-3 py-2 text-sm text-gold">
         Örnek veri. Düğmeler salona yazmaz; gün görünümünü ve akışı göstermek içindir.
       </p>

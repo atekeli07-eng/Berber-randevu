@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicBooking } from "@/components/public-booking";
 import { SalonBanner } from "@/components/salon-banner";
+import { ThemeBar } from "@/components/theme-toggle";
 import { loadPublicCatalog } from "@/lib/catalog";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 
@@ -21,6 +22,7 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
   if (!hasSupabaseEnv()) {
     return (
       <main className="mx-auto max-w-lg px-5 py-16">
+        <ThemeBar />
         <h1 className="font-serif text-4xl">Bağlantı hazır değil.</h1>
         <p className="mt-3 text-sm text-muted">Salon sahibi Supabase ayarlarını tamamladığında bu sayfa açılır.</p>
       </main>
@@ -34,6 +36,7 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
+      <ThemeBar />
       <SalonBanner salon={catalog.salon} logoUrl={logoUrl} coverUrl={coverUrl} />
       {salonAcceptsBookings({
         trialEndsAt: catalog.salon.trial_ends_at,
