@@ -29,7 +29,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundImage: "./assets/adaptive-icon-background.png",
-      backgroundColor: "#020203",
+      backgroundColor: "#000000",
     },
   },
   plugins: [
