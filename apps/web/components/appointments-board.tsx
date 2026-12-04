@@ -92,7 +92,7 @@ export function AppointmentsBoard({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-4xl">Randevular</h1>
+          <h1 className="font-serif text-4xl leading-none md:text-5xl">Randevular</h1>
           <p className="text-sm text-muted">{formatDayHeading(activeDate, salon.timezone)}</p>
         </div>
         <div className="flex gap-2">

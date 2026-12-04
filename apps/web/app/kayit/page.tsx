@@ -1,6 +1,5 @@
-import { AuthAside } from "@/components/auth-aside";
+import { AuthLayout } from "@/components/auth-aside";
 import { SignupForm } from "@/components/auth-forms";
-import { PublicHeader } from "@/components/public-header";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -15,16 +14,14 @@ export const metadata: Metadata = {
 
 export default function SignupPage() {
   return (
-    <div className="hero-wash min-h-screen">
-      <PublicHeader />
-      <main className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-8 lg:grid-cols-2">
-        <AuthAside
-          kicker="YENİ SALON"
-          title="Link bu akşam hazır olsun."
-          text="Hizmeti, süreyi ve berberi yazın. Müşteri kalan saati kendisi seçsin. Deneme bitince karttan çekim olmaz."
-        />
-        <SignupForm />
-      </main>
-    </div>
+    <AuthLayout
+      kicker="YENİ SALON"
+      title="Link bu akşam hazır olsun."
+      text="Hizmeti, süreyi ve berberi yazın. Müşteri kalan saati kendisi seçsin. Deneme bitince karttan çekim olmaz."
+      image="/brand/koltuk.jpg"
+      imageAlt="Sıcak ışıkta deri berber koltuğu ve koyu ahşap"
+    >
+      <SignupForm />
+    </AuthLayout>
   );
 }

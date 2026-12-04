@@ -2,6 +2,7 @@ import { resolveSalonImage, salonAcceptsBookings } from "@berber/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CustomerShell } from "@/components/customer-shell";
 import { PublicBooking } from "@/components/public-booking";
 import { SalonBanner } from "@/components/salon-banner";
 import { loadPublicCatalog } from "@/lib/catalog";
@@ -20,10 +21,10 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   if (!hasSupabaseEnv()) {
     return (
-      <main className="mx-auto max-w-lg px-5 py-16">
+      <CustomerShell>
         <h1 className="font-serif text-4xl">Bağlantı hazır değil.</h1>
         <p className="mt-3 text-sm text-muted">Salon sahibi Supabase ayarlarını tamamladığında bu sayfa açılır.</p>
-      </main>
+      </CustomerShell>
     );
   }
   const catalog = await loadPublicCatalog(slug);
@@ -33,7 +34,7 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
   const coverUrl = resolveSalonImage(process.env.NEXT_PUBLIC_SUPABASE_URL, catalog.salon.cover_path, catalog.salon.updated_at);
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-8">
+    <CustomerShell>
       <SalonBanner salon={catalog.salon} logoUrl={logoUrl} coverUrl={coverUrl} />
       {salonAcceptsBookings({
         trialEndsAt: catalog.salon.trial_ends_at,
@@ -52,6 +53,6 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
         <Link href="/kvkk">KVKK</Link>
         <Link href="/kosullar">Koşullar</Link>
       </footer>
-    </main>
+    </CustomerShell>
   );
 }

@@ -40,11 +40,13 @@ export function DashboardView({
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        {logoUrl ? <img src={logoUrl} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : null}
+        {logoUrl ? (
+          <img src={logoUrl} alt="" className="h-16 w-16 rounded-2xl object-cover shadow-[0_12px_28px_-18px_rgba(36,28,23,0.7)] ring-1 ring-ink/10" />
+        ) : null}
         <div>
-          <p className="text-xs font-semibold tracking-[0.18em] text-gold">{todayLabel}</p>
-          <h1 className="mt-1 font-serif text-4xl">{salonName}</h1>
-          {city ? <p className="text-sm text-muted">{city}</p> : null}
+          <p className="text-[11px] font-semibold tracking-[0.22em] text-gold">{todayLabel}</p>
+          <h1 className="mt-2 font-serif text-4xl leading-[0.95] md:text-5xl">{salonName}</h1>
+          {city ? <p className="mt-2 text-sm text-muted">{city}</p> : null}
         </div>
       </div>
 
@@ -56,14 +58,14 @@ export function DashboardView({
       </div>
 
       <Card>
-        <h2 className="font-serif text-2xl">Müşteri bağlantısı</h2>
+          <h2 className="font-serif text-[1.7rem]">Müşteri bağlantısı</h2>
         <p className="mt-1 mb-4 text-sm text-muted">Hesap açmadan randevu alırlar. Bağlantıyı dilediğiniz yerde paylaşın.</p>
         <CopyLink path={bookingPath} />
       </Card>
 
       <Card>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-serif text-2xl">Sıradaki randevular</h2>
+          <h2 className="font-serif text-[1.7rem]">Sıradaki randevular</h2>
           <Link href="/panel/randevular" className="text-sm font-semibold text-clay">
             Günü aç
           </Link>
@@ -73,7 +75,7 @@ export function DashboardView({
         ) : (
           <ul className="divide-y divide-line">
             {upcoming.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-3 py-3">
+              <li key={item.id} className="flex items-center justify-between gap-3 py-4">
                 <div>
                   <p className="font-semibold">
                     {formatSlotTime(new Date(item.startsAt), timeZone)} · {item.customerName}
@@ -94,9 +96,9 @@ export function DashboardView({
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-3xl border border-line bg-card px-4 py-4">
-      <p className="font-serif text-3xl">{value}</p>
-      <p className="text-xs text-muted">{label}</p>
+    <div className="rounded-[1.4rem] border border-line bg-card px-4 py-5 shadow-[0_16px_36px_-28px_rgba(36,28,23,0.45)]">
+      <p className="font-serif text-4xl leading-none">{value}</p>
+      <p className="mt-2 text-xs text-muted">{label}</p>
     </div>
   );
 }

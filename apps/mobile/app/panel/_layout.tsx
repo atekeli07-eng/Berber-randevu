@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
 import { loadAccess } from "@/src/data";
 import { getSupabase } from "@/src/supabase";
-import { colors } from "@/src/theme";
+import { colors, serif } from "@/src/theme";
 import { ActionButton } from "@/src/ui";
 
 const TABS = [
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.paper },
   content: { flex: 1 },
   closed: { justifyContent: "center", padding: 28, gap: 16 },
-  closedTitle: { fontSize: 22, fontWeight: "700", color: colors.ink, lineHeight: 30 },
+  closedTitle: { fontFamily: serif, fontSize: 26, color: colors.ink, lineHeight: 34 },
   bar: {
     flexDirection: "row",
     borderTopWidth: 1,

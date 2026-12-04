@@ -1,16 +1,41 @@
 import Link from "next/link";
+import { cx } from "./ui";
 
-export function PublicHeader({ dark = false }: { dark?: boolean }) {
+export function PublicHeader({
+  dark = false,
+  hideBrandOnDesktop = false,
+}: {
+  dark?: boolean;
+  hideBrandOnDesktop?: boolean;
+}) {
   return (
-    <header className={`mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-5 ${dark ? "text-card" : ""}`}>
-      <Link href="/" className="font-serif text-xl tracking-tight">
+    <header
+      className={cx(
+        "flex w-full items-center justify-between gap-2 px-4 py-5 sm:gap-3 sm:px-5 sm:py-6",
+        hideBrandOnDesktop ? "lg:justify-end" : "mx-auto max-w-6xl",
+      )}
+    >
+      <Link
+        href="/"
+        className={cx(
+          "font-serif text-[1.15rem] leading-none sm:text-[1.45rem]",
+          dark ? "text-card" : "text-ink",
+          hideBrandOnDesktop && "lg:hidden",
+        )}
+      >
         Berberimrandevu
       </Link>
-      <nav className="flex items-center gap-2 text-sm">
-        <Link href="/giris" className={`rounded-full px-3 py-2 ${dark ? "text-card/80" : "text-ink"}`}>
+      <nav className="flex shrink-0 items-center gap-1 text-[13px] sm:gap-2 sm:text-sm">
+        <Link
+          href="/giris"
+          className={cx("whitespace-nowrap rounded-full px-2 py-2 font-medium sm:px-3", dark ? "text-card/80" : "text-ink")}
+        >
           Giriş yap
         </Link>
-        <Link href="/kayit" className="rounded-full bg-clay px-4 py-2 font-semibold text-card">
+        <Link
+          href="/kayit"
+          className="whitespace-nowrap rounded-full bg-clay px-3 py-2 font-semibold text-card shadow-[0_12px_24px_-16px_rgba(141,61,40,0.95)] transition hover:bg-clay-dark sm:px-4 sm:py-2.5"
+        >
           1 Ay Ücretsiz Dene
         </Link>
       </nav>

@@ -11,7 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAccess, loadSalonGraph } from "@/src/data";
 import { pickAndUploadSalonImage } from "@/src/media";
 import { getSupabase } from "@/src/supabase";
-import { colors } from "@/src/theme";
+import { colors, serif } from "@/src/theme";
 import { ActionButton, ScreenTitle } from "@/src/ui";
 
 export default function SettingsScreen() {
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 20, gap: 12, paddingBottom: 48 },
   logo: { width: 72, height: 72, borderRadius: 16 },
-  name: { fontSize: 22, fontWeight: "700" },
+  name: { fontFamily: serif, fontSize: 28, color: colors.ink },
   muted: { color: colors.muted, lineHeight: 20 },
   error: { color: colors.bad },
   info: { color: colors.good },

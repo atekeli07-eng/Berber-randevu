@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { BookAppointmentResult } from "@berber/shared";
 import { resolveSalonImage } from "@berber/shared";
 import { BookingWizard } from "@/components/booking-wizard";
+import { CustomerShell } from "@/components/customer-shell";
 import { SalonBanner } from "@/components/salon-banner";
 import { sampleSalon } from "@/lib/sample";
 
 export default function PreviewBookingPage() {
   const sample = sampleSalon();
   return (
-    <main className="mx-auto max-w-lg px-4 py-8">
+    <CustomerShell>
       <p className="mb-4 rounded-2xl bg-warn-soft px-3 py-2 text-sm text-gold">
         Örnek veri. Randevu bir salona kaydedilmez.
       </p>
@@ -43,6 +44,6 @@ export default function PreviewBookingPage() {
         <Link href="/kvkk">KVKK</Link>
         <Link href="/kosullar">Koşullar</Link>
       </footer>
-    </main>
+    </CustomerShell>
   );
 }

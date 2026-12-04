@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "./theme";
+import { colors, serif } from "./theme";
 
 export function ScreenTitle({ kicker, title }: { kicker?: string; title: string }) {
   return (
@@ -34,8 +34,8 @@ export function ActionButton({
 
 const styles = StyleSheet.create({
   titleBlock: { gap: 4, marginBottom: 16 },
-  kicker: { color: colors.gold, fontSize: 12, fontWeight: "700", letterSpacing: 1.4 },
-  title: { color: colors.ink, fontSize: 32, fontWeight: "600" },
+  kicker: { color: colors.gold, fontSize: 11, fontWeight: "700", letterSpacing: 2.4 },
+  title: { color: colors.ink, fontFamily: serif, fontSize: 34, fontWeight: "600", letterSpacing: -0.6, lineHeight: 40 },
   button: {
     backgroundColor: colors.clay,
     borderRadius: 999,

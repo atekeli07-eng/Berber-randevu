@@ -3,10 +3,10 @@ import Link from "next/link";
 
 export function SiteFooter({ operator }: { operator: Operator }) {
   return (
-    <footer className="border-t border-line bg-bark text-card">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
+    <footer className="border-t border-white/10 bg-bark text-card">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <p className="font-serif text-2xl">Berberimrandevu</p>
+          <p className="font-serif text-3xl">Berberimrandevu</p>
           <p className="mt-3 max-w-sm text-sm leading-6 text-card/70">
             Erkek kuaförü ve berber salonları için randevu sayfası. Müşteri hesap açmaz; siz günü telefondan görürsünüz.
           </p>

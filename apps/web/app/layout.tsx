@@ -10,6 +10,7 @@ const outfit = Outfit({
 const fraunces = Fraunces({
   subsets: ["latin", "latin-ext"],
   variable: "--font-fraunces",
+  axes: ["SOFT", "WONK"],
 });
 
 const description =
