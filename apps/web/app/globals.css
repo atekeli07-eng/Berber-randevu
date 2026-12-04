@@ -3,20 +3,66 @@
 @theme {
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
-  --color-ink: #1c1612;
-  --color-paper: #f3eee6;
-  --color-card: #fffaf3;
-  --color-line: #e4d8c6;
-  --color-muted: #6f645a;
-  --color-bark: #241c17;
-  --color-clay: #8d3d28;
-  --color-clay-dark: #6f2e1d;
-  --color-gold: #8d6a34;
-  --color-good: #1e6a45;
-  --color-good-soft: #e5f3eb;
-  --color-bad: #8d2e2e;
-  --color-bad-soft: #f8e8e4;
-  --color-warn-soft: #f8efd8;
+  --color-metal: #c6a468;
+  --color-metal-deep: #a88848;
+  --color-gold-bright: #c6a468;
+  --color-on-gold: #020203;
+  --color-on-dark: #e6e5e5;
+  --color-bad-solid: #8a3030;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-bark: var(--bark);
+  --color-clay: var(--clay);
+  --color-gold: var(--gold);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn-soft: var(--warn-soft);
+}
+
+:root {
+  color-scheme: light;
+  --ink: #020203;
+  --paper: #e6e5e5;
+  --card: #f7f6f5;
+  --line: #d4d2d0;
+  --muted: #5c5956;
+  --bark: #020203;
+  --clay: #6b5228;
+  --gold: #6b5228;
+  --good: #1a6b43;
+  --good-soft: #e3f0e8;
+  --bad: #8d2e2e;
+  --bad-soft: #f6e6e4;
+  --warn-soft: #f3ebd8;
+  --hero-gold: rgba(198, 164, 104, 0.38);
+  --hero-shade: rgba(2, 2, 3, 0.06);
+}
+
+.dark {
+  color-scheme: dark;
+  --ink: #e6e5e5;
+  --paper: #020203;
+  --card: #24211c;
+  --line: #4d453a;
+  --muted: #a8a6a3;
+  --bark: #171512;
+  --clay: #c6a468;
+  --gold: #c6a468;
+  --good: #9ddec0;
+  --good-soft: #13261c;
+  --bad: #f0b4b0;
+  --bad-soft: #2c1816;
+  --warn-soft: #2a2416;
+  --hero-gold: rgba(198, 164, 104, 0.24);
+  --hero-shade: rgba(230, 229, 229, 0.06);
 }
 
 @layer base {
@@ -24,14 +70,20 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  html,
+  body {
+    min-height: 100%;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
   body {
     min-height: 100vh;
-    background: var(--color-paper);
-    color: var(--color-ink);
   }
 
   ::selection {
-    background: #e7c7b8;
+    background: #c6a468;
+    color: #020203;
   }
 
   input,
@@ -40,11 +92,19 @@
   textarea {
     font: inherit;
   }
+
+  input:-webkit-autofill,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--ink);
+    caret-color: var(--ink);
+    box-shadow: 0 0 0 1000px var(--card) inset;
+  }
 }
 
 @utility hero-wash {
   background:
-    radial-gradient(900px 420px at 100% -10%, rgba(141, 61, 40, 0.18), transparent 55%),
-    radial-gradient(640px 360px at -10% 10%, rgba(141, 106, 52, 0.16), transparent 50%),
-    var(--color-paper);
+    radial-gradient(900px 420px at 100% -10%, var(--hero-gold), transparent 55%),
+    radial-gradient(640px 360px at -10% 10%, var(--hero-shade), transparent 50%),
+    var(--paper);
 }

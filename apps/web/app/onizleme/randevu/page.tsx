@@ -5,12 +5,14 @@ import type { BookAppointmentResult } from "@berber/shared";
 import { resolveSalonImage } from "@berber/shared";
 import { BookingWizard } from "@/components/booking-wizard";
 import { SalonBanner } from "@/components/salon-banner";
+import { ThemeBar } from "@/components/theme-toggle";
 import { sampleSalon } from "@/lib/sample";
 
 export default function PreviewBookingPage() {
   const sample = sampleSalon();
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
+      <ThemeBar />
       <p className="mb-4 rounded-2xl bg-warn-soft px-3 py-2 text-sm text-gold">
         Örnek veri. Randevu bir salona kaydedilmez.
       </p>

@@ -210,7 +210,7 @@ export function BookingWizard({
       </div>
       <ol className="grid grid-cols-5 gap-1">
         {STEPS.map((label, index) => (
-          <li key={label} className={cx("h-1.5 rounded-full", index <= step ? "bg-clay" : "bg-line")} />
+          <li key={label} className={cx("h-1.5 rounded-full", index <= step ? "bg-metal" : "bg-line")} />
         ))}
       </ol>
 
@@ -226,7 +226,7 @@ export function BookingWizard({
               }}
               className={cx(
                 "flex w-full items-center justify-between rounded-3xl border px-4 py-4 text-left",
-                item.id === serviceId ? "border-clay bg-card" : "border-line bg-card/60",
+                item.id === serviceId ? "border-metal bg-card" : "border-line bg-card/60",
               )}
             >
               <span>
@@ -252,10 +252,10 @@ export function BookingWizard({
               }}
               className={cx(
                 "flex w-full items-center gap-3 rounded-3xl border px-4 py-4 text-left",
-                item.id === staffId ? "border-clay bg-card" : "border-line bg-card/60",
+                item.id === staffId ? "border-metal bg-card" : "border-line bg-card/60",
               )}
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-bark font-serif text-lg text-card">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-metal font-serif text-lg text-on-gold">
                 {item.name.slice(0, 1)}
               </span>
               <span>
@@ -297,7 +297,7 @@ export function BookingWizard({
                     onClick={() => setSlotIso(iso)}
                     className={cx(
                       "h-12 rounded-2xl border text-sm font-semibold",
-                      slotIso === iso ? "border-clay bg-clay text-card" : "border-line bg-card",
+                      slotIso === iso ? "border-metal bg-metal text-on-gold" : "border-line bg-card",
                     )}
                   >
                     {formatSlotTime(slot.startsAt, salon.timezone)}

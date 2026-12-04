@@ -1,13 +1,14 @@
 import { salonAcceptsBookings } from "@berber/shared";
 import { Redirect, Slot, usePathname, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
 import { loadAccess } from "@/src/data";
 import { getSupabase } from "@/src/supabase";
-import { colors } from "@/src/theme";
-import { ActionButton } from "@/src/ui";
+import type { Palette } from "@/src/theme";
+import { useColors } from "@/src/theme-context";
+import { ActionButton, ThemeSwitch } from "@/src/ui";
 
 const TABS = [
   { href: "/panel", label: "Bugün" },
@@ -18,6 +19,8 @@ const TABS = [
 
 export default function PanelLayout() {
   const { ready, session } = useAuth();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const path = usePathname();
@@ -47,7 +50,8 @@ export default function PanelLayout() {
   if (!session) return <Redirect href="/giris" />;
   if (gate === "closed") {
     return (
-      <View style={[styles.root, styles.closed]}>
+      <View style={[styles.root, styles.closed, { paddingTop: insets.top }]}>
+        <ThemeSwitch />
         <Text style={styles.closedTitle}>Aboneliğiniz aktif değil, web panelinden yenileyin</Text>
         <ActionButton
           label="Çıkış yap"
@@ -80,18 +84,20 @@ export default function PanelLayout() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.paper },
-  content: { flex: 1 },
-  closed: { justifyContent: "center", padding: 28, gap: 16 },
-  closedTitle: { fontSize: 22, fontWeight: "700", color: colors.ink, lineHeight: 30 },
-  bar: {
-    flexDirection: "row",
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    backgroundColor: colors.card,
-  },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 12 },
-  tabText: { fontWeight: "700", color: colors.muted, fontSize: 13 },
-  tabOn: { color: colors.clay },
-});
+function createStyles(colors: Palette) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.paper },
+    content: { flex: 1 },
+    closed: { justifyContent: "center", padding: 28, gap: 16 },
+    closedTitle: { fontSize: 22, fontWeight: "700", color: colors.ink, lineHeight: 30 },
+    bar: {
+      flexDirection: "row",
+      borderTopWidth: 1,
+      borderTopColor: colors.line,
+      backgroundColor: colors.card,
+    },
+    tab: { flex: 1, alignItems: "center", paddingVertical: 12 },
+    tabText: { fontWeight: "700", color: colors.muted, fontSize: 13 },
+    tabOn: { color: colors.clay },
+  });
+}

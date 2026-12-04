@@ -1,6 +1,7 @@
 import { customerCancelHint, formatLongDate, formatSlotTime } from "@berber/shared";
 import { notFound } from "next/navigation";
 import { CancelActions } from "@/components/cancel-actions";
+import { ThemeBar } from "@/components/theme-toggle";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +25,8 @@ export default async function ManageAppointmentPage({ params }: { params: Promis
     cancellation_cutoff_hours: number;
   };
   return (
-    <main className="mx-auto max-w-lg px-4 py-10">
+    <main className="mx-auto max-w-lg px-4 py-8">
+      <ThemeBar />
       <p className="text-xs font-semibold tracking-[0.18em] text-gold">{row.salon_name}</p>
       <h1 className="mt-2 font-serif text-4xl">Randevunuz</h1>
       <dl className="mt-6 space-y-2 text-sm">

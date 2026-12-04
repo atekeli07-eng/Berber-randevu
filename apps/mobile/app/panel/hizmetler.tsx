@@ -5,13 +5,14 @@ import {
   type Service,
 } from "@berber/shared";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAccess, loadSalonGraph } from "@/src/data";
 import { countServiceAppointments, deleteService, insertService, loadServices, updateService } from "@/src/services";
-import { colors } from "@/src/theme";
-import { ActionButton, ScreenTitle } from "@/src/ui";
+import type { Palette } from "@/src/theme";
+import { useColors } from "@/src/theme-context";
+import { ActionButton, ScreenTitle, ThemeSwitch } from "@/src/ui";
 
 export default function ServicesScreen() {
   const [salonId, setSalonId] = useState<string | null>(null);
@@ -202,12 +203,17 @@ export function ServicesPanel({
   onToggle: (service: Service) => Promise<void>;
   onRemove: (service: Service) => Promise<void>;
 }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.metal} colors={[colors.metal]} />
+        }
       >
+        <ThemeSwitch />
         <ScreenTitle title="Hizmetler" kicker="SALON" />
         {role === "staff" ? <Text style={styles.muted}>Hizmetleri yalnızca salon sahibi yönetir.</Text> : null}
         {role === "owner" ? <Text style={styles.muted}>Süre müsait saatleri belirler. Fiyat TL olarak yazılır.</Text> : null}
@@ -246,6 +252,8 @@ function ServiceCard({
   const [duration, setDuration] = useState(String(service.duration_minutes));
   const [price, setPrice] = useState((service.price_kurus / 100).toLocaleString("tr-TR"));
   const [description, setDescription] = useState(service.description ?? "");
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <View style={styles.card}>
@@ -297,6 +305,8 @@ function Field({
   placeholder?: string;
   keyboard?: "number-pad" | "decimal-pad";
 }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
@@ -312,27 +322,29 @@ function Field({
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 20, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 10 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  flex: { flex: 1 },
-  serviceName: { fontSize: 17, fontWeight: "700", color: colors.ink },
-  muted: { color: colors.muted },
-  error: { color: colors.bad },
-  label: { fontWeight: "600", marginBottom: 4, color: colors.ink },
-  input: {
-    backgroundColor: colors.paper,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    color: colors.ink,
-  },
-  actions: { flexDirection: "row", justifyContent: "space-between" },
-  link: { color: colors.clay, fontWeight: "700" },
-  danger: { color: colors.bad, fontWeight: "700" },
-  editor: { gap: 8 },
-});
+function createStyles(colors: Palette) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.paper },
+    content: { padding: 20, gap: 12, paddingBottom: 40 },
+    card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 10 },
+    row: { flexDirection: "row", alignItems: "center", gap: 12 },
+    flex: { flex: 1 },
+    serviceName: { fontSize: 17, fontWeight: "700", color: colors.ink },
+    muted: { color: colors.muted },
+    error: { color: colors.bad },
+    label: { fontWeight: "600", marginBottom: 4, color: colors.ink },
+    input: {
+      backgroundColor: colors.paper,
+      borderColor: colors.line,
+      borderWidth: 1,
+      borderRadius: 14,
+      paddingHorizontal: 12,
+      paddingVertical: 12,
+      color: colors.ink,
+    },
+    actions: { flexDirection: "row", justifyContent: "space-between" },
+    link: { color: colors.clay, fontWeight: "700" },
+    danger: { color: colors.bad, fontWeight: "700" },
+    editor: { gap: 8 },
+  });
+}

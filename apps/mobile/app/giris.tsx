@@ -1,15 +1,18 @@
 import { isValidEmail, translateAuthError } from "@berber/shared";
 import { Redirect, useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
 import { getSupabase } from "@/src/supabase";
-import { colors } from "@/src/theme";
-import { ActionButton, ScreenTitle } from "@/src/ui";
+import { useColors } from "@/src/theme-context";
+import type { Palette } from "@/src/theme";
+import { ActionButton, ScreenTitle, ThemeSwitch } from "@/src/ui";
 
 export default function LoginScreen() {
   const { session, configError } = useAuth();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +49,7 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.body}>
+        <ThemeSwitch />
         <Text style={styles.brand}>Berberimrandevu</Text>
         <ScreenTitle title="Panele gir" kicker="SALON SAHİBİ" />
         {configError ? <Text style={styles.error}>{configError}</Text> : null}
@@ -67,20 +71,23 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper },
-  body: { padding: 24, gap: 8 },
-  brand: { fontSize: 22, fontWeight: "700", marginBottom: 12, color: colors.ink },
-  label: { marginTop: 8, fontWeight: "600" },
-  input: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    fontSize: 16,
-  },
-  error: { color: colors.bad, marginBottom: 8 },
-  hint: { color: colors.muted, marginTop: 16, lineHeight: 20 },
-});
+function createStyles(colors: Palette) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.paper },
+    body: { padding: 24, gap: 8 },
+    brand: { fontSize: 22, fontWeight: "700", marginBottom: 12, color: colors.ink },
+    label: { marginTop: 8, fontWeight: "600", color: colors.ink },
+    input: {
+      backgroundColor: colors.card,
+      borderColor: colors.line,
+      borderWidth: 1,
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      paddingVertical: 14,
+      fontSize: 16,
+      color: colors.ink,
+    },
+    error: { color: colors.bad, marginBottom: 8 },
+    hint: { color: colors.muted, marginTop: 16, lineHeight: 20 },
+  });
+}

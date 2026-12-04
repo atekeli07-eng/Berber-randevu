@@ -5,17 +5,20 @@ import {
   type Salon,
 } from "@berber/shared";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Image, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAccess, loadSalonGraph } from "@/src/data";
 import { pickAndUploadSalonImage } from "@/src/media";
 import { getSupabase } from "@/src/supabase";
-import { colors } from "@/src/theme";
-import { ActionButton, ScreenTitle } from "@/src/ui";
+import type { Palette } from "@/src/theme";
+import { useColors } from "@/src/theme-context";
+import { ActionButton, ScreenTitle, ThemeSwitch } from "@/src/ui";
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [salon, setSalon] = useState<Salon | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -154,6 +157,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.content}>
+        <ThemeSwitch />
         <ScreenTitle title="Ayarlar" kicker={role === "staff" ? "PERSONEL" : (salon?.city ?? "SALON")} />
         {role === "staff" ? <Text style={styles.muted}>Bu hesap yalnızca kendi randevularınızı görür. Salon ayarları sahibe aittir.</Text> : null}
         {role === "owner" && logoUrl ? <Image source={{ uri: logoUrl }} style={styles.logo} /> : null}
@@ -176,7 +180,13 @@ export default function SettingsScreen() {
             <ActionButton tone="ghost" label="Kapak görseli seç" onPress={() => chooseImage("cover")} disabled={pending} />
             <Text style={styles.dangerTitle}>Hesabı sil</Text>
             <Text style={styles.muted}>Salon, ekip, görseller ve randevular silinir. Onay için salon adını yazın.</Text>
-            <TextInput style={styles.input} value={confirm} onChangeText={setConfirm} placeholder={salon?.name ?? "Salon adı"} />
+            <TextInput
+              style={styles.input}
+              value={confirm}
+              onChangeText={setConfirm}
+              placeholder={salon?.name ?? "Salon adı"}
+              placeholderTextColor={colors.muted}
+            />
             <ActionButton tone="danger" label={pending ? "Siliniyor…" : "Hesabı ve salonu sil"} onPress={removeAccount} disabled={pending} />
           </>
         ) : null}
@@ -200,6 +210,8 @@ function Field({
   multiline?: boolean;
   keyboard?: "phone-pad";
 }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
@@ -209,28 +221,32 @@ function Field({
         onChangeText={onChangeText}
         multiline={multiline}
         keyboardType={keyboard}
+        placeholderTextColor={colors.muted}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 20, gap: 12, paddingBottom: 48 },
-  logo: { width: 72, height: 72, borderRadius: 16 },
-  name: { fontSize: 22, fontWeight: "700" },
-  muted: { color: colors.muted, lineHeight: 20 },
-  error: { color: colors.bad },
-  info: { color: colors.good },
-  dangerTitle: { marginTop: 12, fontSize: 18, fontWeight: "700", color: colors.bad },
-  label: { fontWeight: "600", marginBottom: 4 },
-  input: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-  },
-  multiline: { minHeight: 88, textAlignVertical: "top" },
-});
+function createStyles(colors: Palette) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.paper },
+    content: { padding: 20, gap: 12, paddingBottom: 48 },
+    logo: { width: 72, height: 72, borderRadius: 16 },
+    name: { fontSize: 22, fontWeight: "700", color: colors.ink },
+    muted: { color: colors.muted, lineHeight: 20 },
+    error: { color: colors.bad },
+    info: { color: colors.good },
+    dangerTitle: { marginTop: 12, fontSize: 18, fontWeight: "700", color: colors.bad },
+    label: { fontWeight: "600", marginBottom: 4, color: colors.ink },
+    input: {
+      backgroundColor: colors.card,
+      borderColor: colors.line,
+      borderWidth: 1,
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      paddingVertical: 14,
+      color: colors.ink,
+    },
+    multiline: { minHeight: 88, textAlignVertical: "top" },
+  });
+}

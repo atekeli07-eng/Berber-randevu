@@ -7,14 +7,17 @@ import {
   type Service,
   type Staff,
 } from "@berber/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { loadAccess, loadSalonGraph } from "./data";
 import { createBlockedTime, createManualAppointment } from "./manual";
-import { colors } from "./theme";
+import type { Palette } from "./theme";
+import { useColors } from "./theme-context";
 import { ActionButton } from "./ui";
 
 export function DeskForm({ onChanged }: { onChanged: () => void }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [salon, setSalon] = useState<Salon | null>(null);
   const [staff, setStaff] = useState<Staff[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -129,16 +132,18 @@ export function DeskForm({ onChanged }: { onChanged: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  box: { gap: 8, marginTop: 12 },
-  title: { fontSize: 18, fontWeight: "700", marginTop: 8, color: colors.ink },
-  label: { fontWeight: "600", color: colors.ink },
-  input: { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1, borderRadius: 14, padding: 12, color: colors.ink },
-  error: { color: colors.bad },
-  info: { color: colors.good },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
-  chipOn: { backgroundColor: colors.bark, borderColor: colors.bark },
-  chipText: { color: colors.ink, fontWeight: "600" },
-  chipTextOn: { color: colors.card, fontWeight: "600" },
-});
+function createStyles(colors: Palette) {
+  return StyleSheet.create({
+    box: { gap: 8, marginTop: 12 },
+    title: { fontSize: 18, fontWeight: "700", marginTop: 8, color: colors.ink },
+    label: { fontWeight: "600", color: colors.ink },
+    input: { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1, borderRadius: 14, padding: 12, color: colors.ink },
+    error: { color: colors.bad },
+    info: { color: colors.good },
+    row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
+    chipOn: { backgroundColor: colors.bark, borderColor: colors.metal },
+    chipText: { color: colors.ink, fontWeight: "600" },
+    chipTextOn: { color: colors.onDark, fontWeight: "600" },
+  });
+}

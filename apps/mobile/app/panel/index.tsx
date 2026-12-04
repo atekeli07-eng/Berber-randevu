@@ -10,7 +10,7 @@ import {
   wholeDaysLeft,
 } from "@berber/shared";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
@@ -20,12 +20,15 @@ import {
   todayInSalon,
   type MobileAppointment,
 } from "@/src/data";
-import { colors } from "@/src/theme";
-import { ScreenTitle } from "@/src/ui";
+import type { Palette } from "@/src/theme";
+import { useColors } from "@/src/theme-context";
+import { ScreenTitle, ThemeSwitch } from "@/src/ui";
 import type { DayOff, Salon, Staff, WorkingHour } from "@berber/shared";
 
 export default function TodayScreen() {
   const router = useRouter();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [salon, setSalon] = useState<Salon | null>(null);
@@ -88,8 +91,20 @@ export default function TodayScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await load();
+              setRefreshing(false);
+            }}
+            tintColor={colors.metal}
+            colors={[colors.metal]}
+          />
+        }
       >
+        <ThemeSwitch />
         <ScreenTitle kicker="BUGÜN" title={salon?.name ?? "Salon"} />
         {billingLabel ? <Text style={styles.muted}>{billingLabel}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -135,6 +150,8 @@ export default function TodayScreen() {
 }
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <Pressable onPress={onPress} style={[styles.chip, active && styles.chipOn]}>
       <Text style={[styles.chipText, active && styles.chipTextOn]}>{label}</Text>
@@ -142,19 +159,21 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 20, gap: 12, paddingBottom: 32 },
-  chips: { gap: 8 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
-  chipOn: { backgroundColor: colors.bark, borderColor: colors.bark },
-  chipText: { color: colors.ink, fontWeight: "600" },
-  chipTextOn: { color: colors.card },
-  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 4 },
-  time: { fontSize: 22, fontWeight: "600" },
-  name: { fontSize: 16, fontWeight: "700" },
-  muted: { color: colors.muted },
-  link: { color: colors.clay, fontWeight: "700", marginTop: 4 },
-  error: { color: colors.bad },
-  slots: { marginTop: 8, lineHeight: 22 },
-});
+function createStyles(colors: Palette) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.paper },
+    content: { padding: 20, gap: 12, paddingBottom: 32 },
+    chips: { gap: 8 },
+    chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
+    chipOn: { backgroundColor: colors.bark, borderColor: colors.metal },
+    chipText: { color: colors.ink, fontWeight: "600" },
+    chipTextOn: { color: colors.onDark },
+    card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 4 },
+    time: { fontSize: 22, fontWeight: "600", color: colors.ink },
+    name: { fontSize: 16, fontWeight: "700", color: colors.ink },
+    muted: { color: colors.muted },
+    link: { color: colors.clay, fontWeight: "700", marginTop: 4 },
+    error: { color: colors.bad },
+    slots: { marginTop: 8, lineHeight: 22, color: colors.ink },
+  });
+}

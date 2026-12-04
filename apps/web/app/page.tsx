@@ -113,7 +113,7 @@ export default async function HomePage() {
               Adı ve telefonu yeter. Siz günü listeden görürsünüz.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/kayit" className="rounded-full bg-clay px-6 py-3 text-sm font-semibold text-card">
+              <Link href="/kayit" className="rounded-full bg-metal px-6 py-3 text-sm font-semibold text-on-gold">
                 1 Ay Ücretsiz Dene
               </Link>
               <Link href="/giris" className="rounded-full border border-line bg-card px-6 py-3 text-sm font-semibold">
@@ -143,10 +143,10 @@ export default async function HomePage() {
           <h2 className="font-serif text-4xl">Nasıl çalışır</h2>
           <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {steps.map((step) => (
-              <li key={step.n} className="rounded-3xl bg-bark p-6 text-card">
-                <p className="text-xs tracking-[0.18em] text-gold">{step.n}</p>
+              <li key={step.n} className="rounded-3xl border border-line bg-bark p-6 text-on-dark">
+                <p className="text-xs tracking-[0.18em] text-gold-bright">{step.n}</p>
                 <h3 className="mt-3 font-serif text-2xl">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-card/70">{step.text}</p>
+                <p className="mt-2 text-sm leading-6 text-on-dark/70">{step.text}</p>
               </li>
             ))}
           </ol>
@@ -167,11 +167,11 @@ export default async function HomePage() {
         </section>
 
         <section id="ucret" className="mx-auto max-w-6xl px-5 py-16">
-          <div className="grid items-center gap-8 rounded-[2rem] bg-bark px-6 py-10 text-card md:grid-cols-[1.2fr_0.8fr] md:px-10">
+          <div className="grid items-center gap-8 rounded-[2rem] border border-line bg-bark px-6 py-10 text-on-dark md:grid-cols-[1.2fr_0.8fr] md:px-10">
             <div>
-              <p className="text-xs font-semibold tracking-[0.18em] text-gold">{trialDays} GÜN DENEME</p>
+              <p className="text-xs font-semibold tracking-[0.18em] text-gold-bright">{trialDays} GÜN DENEME</p>
               <h2 className="mt-3 font-serif text-4xl">Önce deneyin. Kart yok.</h2>
-              <p className="mt-4 max-w-lg text-sm leading-6 text-card/75">
+              <p className="mt-4 max-w-lg text-sm leading-6 text-on-dark/75">
                 Deneme bitince aylık ücret havale ile ödenir. Otomatik çekim yoktur. Ödeme yapılmazsa yeni randevu kapanır, yazılmış randevular durur.
               </p>
             </div>
@@ -179,7 +179,7 @@ export default async function HomePage() {
               <p className="text-sm text-muted">Aylık, salon başına</p>
               <p className="mt-2 font-serif text-5xl">{priceLabel ?? "Fiyat yakında"}</p>
               <p className="mt-2 text-sm text-muted">Kişi başı ek ücret yok.</p>
-              <Link href="/kayit" className="mt-6 inline-flex rounded-full bg-clay px-5 py-3 text-sm font-semibold text-card">
+              <Link href="/kayit" className="mt-6 inline-flex rounded-full bg-metal px-5 py-3 text-sm font-semibold text-on-gold">
                 1 Ay Ücretsiz Dene
               </Link>
             </div>
@@ -204,7 +204,7 @@ export default async function HomePage() {
             <p className="mx-auto mt-4 max-w-xl text-muted">
               Hizmetleri ve ekibi yazın. Müşteri kalan saati kendisi seçsin.
             </p>
-            <Link href="/kayit" className="mt-8 inline-flex rounded-full bg-clay px-6 py-3 text-sm font-semibold text-card">
+            <Link href="/kayit" className="mt-8 inline-flex rounded-full bg-metal px-6 py-3 text-sm font-semibold text-on-gold">
               1 Ay Ücretsiz Dene
             </Link>
           </div>
@@ -218,7 +218,7 @@ export default async function HomePage() {
 function BookingMock({ compact = false }: { compact?: boolean }) {
   return (
     <figure className={compact ? "" : "mx-auto w-full max-w-sm"}>
-      <div className="rounded-[2rem] border border-ink/10 bg-bark p-3 shadow-[0_24px_60px_rgba(36,28,23,0.16)]">
+      <div className="rounded-[2rem] border border-metal/40 bg-bark p-3 shadow-[0_24px_60px_rgba(2,2,3,0.28)]">
         <div className="rounded-[1.5rem] bg-paper p-4">
           <p className="text-[11px] tracking-[0.18em] text-gold">MÜŞTERİ SAYFASI</p>
           <p className="mt-1 font-serif text-3xl">Saat seçin</p>
@@ -227,7 +227,7 @@ function BookingMock({ compact = false }: { compact?: boolean }) {
             {["10:00", "10:30", "11:15", "14:00", "16:30", "18:00"].map((hour, index) => (
               <div
                 key={hour}
-                className={`rounded-2xl py-3 text-center text-sm font-semibold ${index === 3 ? "bg-clay text-card" : "border border-line bg-card"}`}
+                className={`rounded-2xl py-3 text-center text-sm font-semibold ${index === 3 ? "bg-metal text-on-gold" : "border border-line bg-card"}`}
               >
                 {hour}
               </div>
@@ -275,7 +275,7 @@ function DayMock() {
 function PhoneAppMock() {
   return (
     <figure>
-      <div className="mx-auto w-full max-w-[260px] rounded-[2rem] border border-ink/10 bg-bark p-3">
+      <div className="mx-auto w-full max-w-[260px] rounded-[2rem] border border-metal/40 bg-bark p-3">
         <div className="rounded-[1.4rem] bg-paper p-4">
           <p className="text-[11px] tracking-[0.16em] text-gold">UYGULAMA</p>
           <p className="mt-1 font-serif text-2xl">Kerem</p>

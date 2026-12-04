@@ -10,9 +10,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: "portrait",
   icon: "./assets/icon.png",
   scheme: "berberimrandevu",
-  userInterfaceStyle: "light",
-  backgroundColor: "#241c17",
-  primaryColor: "#8d3d28",
+  userInterfaceStyle: "automatic",
+  backgroundColor: "#020203",
+  primaryColor: "#C6A468",
   ios: {
     bundleIdentifier: "com.berberimrandevu.app",
     buildNumber: "1",
@@ -29,7 +29,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundImage: "./assets/adaptive-icon-background.png",
-      backgroundColor: "#241c17",
+      backgroundColor: "#020203",
     },
   },
   plugins: [
@@ -44,7 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-splash-screen",
       {
         image: "./assets/splash-icon.png",
-        backgroundColor: "#241c17",
+        backgroundColor: "#020203",
         imageWidth: 280,
       },
     ],

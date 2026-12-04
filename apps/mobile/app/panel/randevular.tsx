@@ -1,16 +1,19 @@
 import { addCalendarDays, formatDayHeading, formatSlotTime, formatTurkishMobile } from "@berber/shared";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAppointments, loadSalonGraph, todayInSalon, type MobileAppointment } from "@/src/data";
 import { DeskForm } from "@/src/desk-form";
-import { colors } from "@/src/theme";
-import { ScreenTitle } from "@/src/ui";
+import type { Palette } from "@/src/theme";
+import { useColors } from "@/src/theme-context";
+import { ScreenTitle, ThemeSwitch } from "@/src/ui";
 import type { Salon } from "@berber/shared";
 
 export default function AppointmentsScreen() {
   const router = useRouter();
+  const colors = useColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [salon, setSalon] = useState<Salon | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [rows, setRows] = useState<MobileAppointment[]>([]);
@@ -51,9 +54,12 @@ export default function AppointmentsScreen() {
               await load();
               setRefreshing(false);
             }}
+            tintColor={colors.metal}
+            colors={[colors.metal]}
           />
         }
       >
+        <ThemeSwitch />
         <ScreenTitle title="Randevular" kicker={date && salon ? formatDayHeading(date, salon.timezone) : "GÜN"} />
         <View style={styles.row}>
           <Pressable onPress={() => date && load(addCalendarDays(date, -1))}><Text style={styles.link}>Önceki gün</Text></Pressable>
@@ -83,14 +89,16 @@ export default function AppointmentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 20, gap: 12, paddingBottom: 32 },
-  row: { flexDirection: "row", justifyContent: "space-between" },
-  link: { color: colors.clay, fontWeight: "700" },
-  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 4 },
-  time: { fontSize: 16, fontWeight: "700" },
-  muted: { color: colors.muted },
-  status: { color: colors.gold, fontWeight: "700", marginTop: 4 },
-  error: { color: colors.bad },
-});
+function createStyles(colors: Palette) {
+  return StyleSheet.create({
+    safe: { flex: 1, backgroundColor: colors.paper },
+    content: { padding: 20, gap: 12, paddingBottom: 32 },
+    row: { flexDirection: "row", justifyContent: "space-between" },
+    link: { color: colors.clay, fontWeight: "700" },
+    card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 4 },
+    time: { fontSize: 16, fontWeight: "700", color: colors.ink },
+    muted: { color: colors.muted },
+    status: { color: colors.gold, fontWeight: "700", marginTop: 4 },
+    error: { color: colors.bad },
+  });
+}

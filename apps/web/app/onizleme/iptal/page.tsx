@@ -18,7 +18,7 @@ export default function PreviewCancelPage() {
           <Row label="Durum" value="Rezerve" />
         </dl>
         <p className="mt-4 text-sm text-muted">{customerCancelHint(3)}</p>
-        <button type="button" className="mt-6 h-11 rounded-full bg-bad px-4 text-sm font-semibold text-card">
+        <button type="button" className="mt-6 h-11 rounded-full bg-bad-solid px-4 text-sm font-semibold text-on-dark">
           Randevuyu iptal et
         </button>
       </main>

@@ -88,10 +88,10 @@ export function MonthCalendar({
               onClick={() => onSelect(date)}
               className={cx(
                 "h-10 rounded-full text-sm",
-                isSelected && "bg-clay text-card",
+                isSelected && "bg-metal text-on-gold",
                 !isSelected && available && "hover:bg-paper",
                 !available && "text-muted/40",
-                date === today && !isSelected && "ring-1 ring-gold",
+                date === today && !isSelected && "ring-1 ring-metal",
               )}
             >
               {Number(date.slice(8, 10))}
