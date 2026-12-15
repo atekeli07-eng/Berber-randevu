@@ -24,7 +24,23 @@ function PreviewBooking() {
       ? {
           name: params.get("ad") || "Ayşe Demir",
           phone: params.get("tel") || "05329998877",
-          appointments: [],
+          appointments: [
+            {
+              id: "gecmis",
+              salonSlug: sample.salon.slug,
+              salonName: sample.salon.name,
+              serviceName: "Saç kesimi",
+              staffName: "Emre Usta",
+              startsAt: "2026-11-01T11:00:00.000Z",
+              endsAt: "2026-11-01T11:30:00.000Z",
+              customerName: params.get("ad") || "Ayşe Demir",
+              managePath: null,
+              preview: true,
+              serviceId: "svc-sac",
+              staffId: "st-emre",
+              status: "done",
+            },
+          ],
         }
       : null;
   return (

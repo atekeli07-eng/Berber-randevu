@@ -18,7 +18,9 @@ import {
   type WorkingHour,
 } from "@berber/shared";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { addToDeviceCalendar } from "./reminders";
+import { headingFont } from "./fonts";
 import { useTheme } from "./theme-context";
 import { ActionButton } from "./ui";
 
@@ -37,6 +39,8 @@ export function CustomerBooking({
   initialName,
   initialPhone,
   onBook,
+  initialServiceId = null,
+  initialStaffId = null,
 }: {
   salon: Salon;
   services: Service[];
@@ -46,6 +50,8 @@ export function CustomerBooking({
   busy: Busy[];
   initialName: string;
   initialPhone: string;
+  initialServiceId?: string | null;
+  initialStaffId?: string | null;
   onBook: (input: {
     staffId: string;
     serviceId: string;
@@ -57,9 +63,10 @@ export function CustomerBooking({
   const { colors, theme } = useTheme();
   const [now] = useState(() => new Date());
   const today = calendarDateInZone(now, salon.timezone);
-  const [step, setStep] = useState(0);
-  const [serviceId, setServiceId] = useState<string | null>(null);
-  const [staffId, setStaffId] = useState<string | null>(null);
+  const rebook = Boolean(initialServiceId && initialStaffId);
+  const [step, setStep] = useState(rebook ? 2 : 0);
+  const [serviceId, setServiceId] = useState<string | null>(rebook ? initialServiceId : null);
+  const [staffId, setStaffId] = useState<string | null>(rebook ? initialStaffId : null);
   const [date, setDate] = useState<string | null>(null);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [slotIso, setSlotIso] = useState<string | null>(null);
@@ -153,12 +160,27 @@ export function CustomerBooking({
     return (
       <View style={{ gap: 8, padding: 20 }}>
         <Text style={{ color: colors.metal, fontSize: 13, fontWeight: "700", letterSpacing: 1.2 }}>RANDEVU ALINDI</Text>
-        <Text style={{ color: colors.ink, fontSize: 28, fontWeight: "700" }}>Sizi bekliyoruz.</Text>
+        <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Sizi bekliyoruz.</Text>
         <Line label="Hizmet" value={result.service_name} />
         <Line label="Berber" value={result.staff_name} />
         <Line label="Zaman" value={formatLongDate(new Date(result.starts_at), salon.timezone)} />
         <Line label="Saat" value={formatSlotTime(new Date(result.starts_at), salon.timezone)} />
         <Text style={{ color: colors.muted, marginTop: 8 }}>Randevu salon paneline düştü. Randevularım listesinde de görünür.</Text>
+        <ActionButton
+          label="Takvime ekle"
+          tone="ghost"
+          onPress={() => {
+            void addToDeviceCalendar({
+              title: `${result.service_name} · ${result.salon_name}`,
+              notes: result.staff_name,
+              location: result.salon_name,
+              startsAt: new Date(result.starts_at),
+              endsAt: new Date(result.ends_at),
+            }).then((ok) => {
+              if (!ok) Alert.alert("Takvim izni gerekli", "Randevuyu eklemek için takvim iznini açın.");
+            });
+          }}
+        />
       </View>
     );
   }
@@ -174,7 +196,8 @@ export function CustomerBooking({
 
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 40 }}>
-      <Text style={{ color: colors.ink, fontSize: 26, fontWeight: "700" }}>{titles[step]}</Text>
+      <Text style={{ color: colors.metal, fontSize: 30, fontFamily: headingFont }}>{salon.name}</Text>
+      <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>{titles[step]}</Text>
       <Text style={{ color: colors.muted }}>{hints[step]}</Text>
       {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
 

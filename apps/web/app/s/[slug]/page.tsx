@@ -21,8 +21,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function BookingPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function BookingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ hizmet?: string; calisan?: string }>;
+}) {
   const { slug } = await params;
+  const query = await searchParams;
   if (!hasSupabaseEnv()) {
     return (
       <main className="mx-auto max-w-lg px-5 py-16">
@@ -50,6 +57,9 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
         logoUrl={logoUrl}
         closed={!accepting}
         account={account}
+        initialServiceId={query.hizmet ?? null}
+        initialStaffId={query.calisan ?? null}
+        initialStep={query.hizmet && query.calisan ? 2 : 0}
         turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? null}
       />
       <footer className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-4 text-xs text-muted">

@@ -20,7 +20,7 @@ export function Button({
   return (
     <button
       className={cx(
-        "inline-flex h-11 items-center justify-center rounded-full px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex h-11 items-center justify-center rounded-full px-4 text-sm font-semibold transition duration-200 ease-out hover:-translate-y-px motion-reduce:transform-none motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50",
         styles,
         className,
       )}

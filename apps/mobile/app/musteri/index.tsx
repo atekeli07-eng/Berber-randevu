@@ -19,8 +19,10 @@ import { useColors } from "@/src/theme-context";
 
 export default function CustomerHome() {
   const colors = useColors();
-  const params = useLocalSearchParams<{ kod?: string }>();
+  const params = useLocalSearchParams<{ kod?: string; hizmet?: string; calisan?: string; salon?: string }>();
   const kod = typeof params.kod === "string" ? params.kod : "";
+  const hizmet = typeof params.hizmet === "string" ? params.hizmet : null;
+  const calisan = typeof params.calisan === "string" ? params.calisan : null;
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [salons, setSalons] = useState<Salon[]>([]);
   const [slug, setSlug] = useState<string | null>(null);
@@ -88,6 +90,8 @@ export default function CustomerHome() {
             {...catalog}
             initialName={profile.name}
             initialPhone={profile.phone}
+            initialServiceId={hizmet}
+            initialStaffId={calisan}
             onBook={(input) => bookAsCustomer({ ...input, slug: catalog.salon.slug })}
           />
         ) : (

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
+import { headingFont } from "@/src/fonts";
 import { lookupReferral, registerCustomer, type ReferralSalon } from "@/src/customer";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
@@ -116,7 +117,7 @@ function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
     body: { padding: 24, gap: 10, paddingBottom: 40 },
-    title: { color: colors.ink, fontSize: 28, fontWeight: "700" },
+    title: { color: colors.ink, fontSize: 34, fontFamily: headingFont },
     muted: { color: colors.muted, lineHeight: 20 },
     error: { color: colors.bad },
     label: { color: colors.ink, fontWeight: "600", marginTop: 6 },
@@ -134,8 +135,8 @@ function createStyles(colors: Palette) {
     salon: { gap: 8, marginTop: 8 },
     logo: { width: 88, height: 88, borderRadius: 44, alignSelf: "center" },
     logoFallback: { width: 88, height: 88, borderRadius: 44, alignSelf: "center", backgroundColor: "#020203", alignItems: "center", justifyContent: "center" },
-    logoLetter: { color: colors.metal, fontSize: 32, fontWeight: "700" },
-    salonName: { color: colors.metal, fontSize: 22, fontWeight: "700", textAlign: "center" },
+    logoLetter: { color: colors.metal, fontSize: 36, fontFamily: headingFont },
+    salonName: { color: colors.metal, fontSize: 28, fontFamily: headingFont, textAlign: "center" },
     link: { color: colors.clay, fontWeight: "700", textAlign: "center", marginTop: 8 },
   });
 }

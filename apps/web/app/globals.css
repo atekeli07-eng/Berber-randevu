@@ -2,7 +2,7 @@
 
 @theme {
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-serif: var(--font-cormorant), "Iowan Old Style", Palatino, Georgia, serif;
   --color-metal: #c6a468;
   --color-metal-deep: #a88848;
   --color-gold-bright: #c6a468;
@@ -77,6 +77,13 @@
     color: var(--ink);
   }
 
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-cormorant), "Iowan Old Style", Palatino, Georgia, serif;
+    font-weight: 600;
+  }
+
   body {
     min-height: 100vh;
   }
@@ -99,6 +106,34 @@
     -webkit-text-fill-color: var(--ink);
     caret-color: var(--ink);
     box-shadow: 0 0 0 1000px var(--card) inset;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-soft button,
+  .motion-soft a {
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease, opacity 180ms ease;
+  }
+
+  .step-fade {
+    animation: step-fade 320ms ease;
+  }
+}
+
+@keyframes step-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-fade {
+    animation: none;
   }
 }
 

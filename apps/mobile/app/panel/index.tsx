@@ -1,6 +1,7 @@
 import {
   SUBSCRIPTION_STATUS_LABEL,
   accessEndsAt,
+  daySummary,
   formatSlotTime,
   formatTurkishMobile,
   getAvailableSlots,
@@ -22,6 +23,7 @@ import {
 } from "@/src/data";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
+import { headingFont } from "@/src/fonts";
 import { ScreenTitle, ThemeSwitch } from "@/src/ui";
 import type { DayOff, Salon, Staff, WorkingHour } from "@berber/shared";
 
@@ -106,6 +108,36 @@ export default function TodayScreen() {
       >
         <ThemeSwitch />
         <ScreenTitle kicker="BUGÜN" title={salon?.name ?? "Salon"} />
+        {salon ? (
+          <DayStrip
+            summary={daySummary({
+              now: new Date(),
+              freeSlots: staff.reduce((sum, person) => {
+                const slots = getAvailableSlots({
+                  date: todayInSalon(salon),
+                  timeZone: salon.timezone,
+                  durationMinutes: 30,
+                  workingHours: hours
+                    .filter((row) => row.staff_id === person.id)
+                    .map((row) => ({ dayOfWeek: row.day_of_week, startMinute: row.start_minute, endMinute: row.end_minute })),
+                  dayOff: daysOff.some((row) => row.staff_id === person.id && row.off_date === todayInSalon(salon)),
+                  busy: appointments
+                    .filter((item) => item.staffId === person.id && item.status !== "cancelled")
+                    .map((item) => ({ startsAt: new Date(item.startsAt), endsAt: new Date(item.endsAt) })),
+                });
+                return sum + slots.length;
+              }, 0),
+              appointments: appointments.map((item) => ({
+                startsAt: item.startsAt,
+                endsAt: item.endsAt,
+                status: item.status,
+                customerName: item.customerName,
+                serviceName: item.serviceName,
+              })),
+            })}
+            timeZone={salon.timezone}
+          />
+        ) : null}
         {billingLabel ? <Text style={styles.muted}>{billingLabel}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -146,6 +178,28 @@ export default function TodayScreen() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function DayStrip({
+  summary,
+  timeZone,
+}: {
+  summary: ReturnType<typeof daySummary>;
+  timeZone: string;
+}) {
+  const colors = useColors();
+  return (
+    <View style={{ backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 6 }}>
+      <Text style={{ color: colors.gold, fontSize: 12, fontWeight: "700", letterSpacing: 1.2 }}>GÜNÜN ÖZETİ</Text>
+      <Text style={{ color: colors.ink, fontSize: 32, fontFamily: headingFont }}>{summary.bookedCount} randevu</Text>
+      <Text style={{ color: colors.ink }}>
+        {summary.next
+          ? `Sıradaki: ${formatSlotTime(new Date(summary.next.startsAt), timeZone)} · ${summary.next.customerName} · ${summary.next.serviceName}`
+          : "Sırada bekleyen müşteri yok."}
+      </Text>
+      <Text style={{ color: colors.muted }}>{summary.freeSlots} boş başlangıç kaldı.</Text>
+    </View>
   );
 }
 

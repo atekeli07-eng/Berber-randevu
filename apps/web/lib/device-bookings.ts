@@ -17,6 +17,9 @@ export type DeviceAppointment = {
   customerName: string;
   managePath: string | null;
   preview: boolean;
+  serviceId?: string | null;
+  staffId?: string | null;
+  status?: string | null;
 };
 
 function readJson<T>(key: string): T | null {

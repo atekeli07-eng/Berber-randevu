@@ -33,12 +33,12 @@ export default async function CustomerHomePage() {
   return (
     <main className="mx-auto min-h-screen w-full max-w-md px-4 py-6">
       <ThemeBar />
-      <h1 className="mt-4 text-3xl font-bold">Hesabım</h1>
+      <h1 className="mt-4 font-serif text-4xl font-semibold">Hesabım</h1>
       <p className="mt-1 text-sm text-muted">
         {customer.name} · {customer.phone}
       </p>
       <p className="mt-1 text-xs text-muted">Aynı hesap uygulamada da açılır.</p>
-      <h2 className="mt-6 text-lg font-bold">Salonlarım</h2>
+      <h2 className="mt-8 font-serif text-3xl font-semibold">Salonlarım</h2>
       <ul className="mt-2 space-y-2">
         {salons.map((salon) => (
           <li key={salon.slug}>
@@ -49,7 +49,7 @@ export default async function CustomerHomePage() {
         ))}
       </ul>
       <AddSalon />
-      <h2 className="mt-6 text-lg font-bold">Randevularım</h2>
+      <h2 className="mt-8 font-serif text-3xl font-semibold">Randevularım</h2>
       <ul className="mt-2 space-y-3">
         {((rows ?? []) as Array<Record<string, unknown>>).map((row) => {
           const service = one(row.service);

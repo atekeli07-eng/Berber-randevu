@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { deleteCustomerAccount, linkSalon, loadCustomer } from "@/src/customer";
+import { headingFont } from "@/src/fonts";
 import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
@@ -83,7 +84,7 @@ function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
     body: { padding: 20, gap: 10 },
-    title: { color: colors.ink, fontSize: 28, fontWeight: "700" },
+    title: { color: colors.ink, fontSize: 34, fontFamily: headingFont },
     label: { color: colors.ink, fontWeight: "700", marginTop: 8 },
     muted: { color: colors.muted, lineHeight: 20 },
     error: { color: colors.bad },

@@ -116,7 +116,7 @@ export function CustomerAuth({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-3xl font-bold">{mode === "kayit" ? "Randevu almak istiyorum" : "Müşteri girişi"}</h1>
+        <h1 className="font-serif text-4xl font-semibold">{mode === "kayit" ? "Randevu almak istiyorum" : "Müşteri girişi"}</h1>
         <p className="mt-2 text-sm text-muted">
           {mode === "kayit"
             ? "Salonun 6 haneli kodunu girin. Kod doğruysa salonun adı görünür."

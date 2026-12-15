@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
+import { headingFont } from "@/src/fonts";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
 import { ActionButton, ThemeSwitch } from "@/src/ui";
@@ -33,8 +34,8 @@ function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
     body: { padding: 24, gap: 12 },
-    brand: { color: colors.metal, fontSize: 22, fontWeight: "700", marginBottom: 8 },
-    title: { color: colors.ink, fontSize: 28, fontWeight: "700", marginBottom: 8 },
+    brand: { color: colors.metal, fontSize: 22, fontFamily: headingFont, marginBottom: 8 },
+    title: { color: colors.ink, fontSize: 34, fontFamily: headingFont, marginBottom: 8 },
     link: { color: colors.clay, fontWeight: "700", textAlign: "center", marginTop: 8 },
   });
 }

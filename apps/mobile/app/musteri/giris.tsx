@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
+import { headingFont } from "@/src/fonts";
 import { signInCustomer } from "@/src/customer";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
@@ -56,7 +57,7 @@ function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
     body: { padding: 24, gap: 10 },
-    title: { color: colors.ink, fontSize: 28, fontWeight: "700" },
+    title: { color: colors.ink, fontSize: 34, fontFamily: headingFont },
     muted: { color: colors.muted },
     error: { color: colors.bad },
     label: { color: colors.ink, fontWeight: "600" },
