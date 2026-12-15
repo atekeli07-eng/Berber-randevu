@@ -1,12 +1,16 @@
 import {
   parseSalonProfile,
+  referralAppUrl,
+  referralJoinPath,
   resolveSalonImage,
   translateError,
   type Salon,
 } from "@berber/shared";
+import * as Clipboard from "expo-clipboard";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Image, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { QrMark } from "@/src/qr-mark";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAccess, loadSalonGraph } from "@/src/data";
 import { pickAndUploadSalonImage } from "@/src/media";
@@ -123,6 +127,13 @@ export default function SettingsScreen() {
     router.replace("/giris");
   }
 
+  async function shareCode(current: Salon) {
+    if (!current.referral_code) return;
+    const site = process.env.EXPO_PUBLIC_SITE_URL?.replace(/\/$/, "");
+    const link = site ? `${site}${referralJoinPath(current.referral_code)}` : referralAppUrl(current.referral_code);
+    await Share.share({ message: `${current.name} müşteri kodu: ${current.referral_code}\n${link}` });
+  }
+
   async function shareLink() {
     if (!salon) return;
     const site = process.env.EXPO_PUBLIC_SITE_URL?.replace(/\/$/, "");
@@ -164,6 +175,23 @@ export default function SettingsScreen() {
         <Text style={styles.name}>{salon?.name ?? "…"}</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {info ? <Text style={styles.info}>{info}</Text> : null}
+        {role === "owner" && salon?.referral_code ? (
+          <View style={{ gap: 8 }}>
+            <Text style={styles.label}>Müşteri kodu</Text>
+            <Text style={{ color: colors.metal, fontSize: 28, letterSpacing: 4, fontWeight: "700" }}>{salon.referral_code}</Text>
+            <Text style={styles.muted}>Müşteri bu kodu uygulamaya yazar veya QR’ı okutur.</Text>
+            <QrMark text={shareTarget(salon.referral_code)} />
+            <ActionButton
+              tone="ghost"
+              label="Kodu kopyala"
+              onPress={() => {
+                void Clipboard.setStringAsync(salon.referral_code ?? "");
+                setInfo("Kod kopyalandı.");
+              }}
+            />
+            <ActionButton label="Kodu paylaş" onPress={() => void shareCode(salon)} />
+          </View>
+        ) : null}
         {role === "owner" ? (
           <>
             <Field label="Salon adı" value={name} onChangeText={setName} />
@@ -195,6 +223,11 @@ export default function SettingsScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function shareTarget(code: string): string {
+  const site = process.env.EXPO_PUBLIC_SITE_URL?.replace(/\/$/, "");
+  return site ? `${site}${referralJoinPath(code)}` : referralAppUrl(code);
 }
 
 function Field({

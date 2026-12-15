@@ -1,12 +1,22 @@
 import { Redirect } from "expo-router";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { useAuth } from "@/src/auth";
+import { homePath } from "@/src/home-path";
 import { useColors } from "@/src/theme-context";
 import { ThemeSwitch } from "@/src/ui";
 
 export default function Index() {
   const { ready, session, configError } = useAuth();
   const colors = useColors();
+  const [dest, setDest] = useState<"/panel" | "/musteri" | "/baslangic" | null>(null);
+  useEffect(() => {
+    if (!session) {
+      setDest(null);
+      return;
+    }
+    void homePath().then(setDest);
+  }, [session]);
   if (!ready) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper }}>
@@ -23,6 +33,13 @@ export default function Index() {
       </View>
     );
   }
-  if (!session) return <Redirect href="/giris" />;
-  return <Redirect href="/panel" />;
+  if (!session) return <Redirect href="/baslangic" />;
+  if (!dest) {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper }}>
+        <ActivityIndicator color={colors.metal} />
+      </View>
+    );
+  }
+  return <Redirect href={dest} />;
 }

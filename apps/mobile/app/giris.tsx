@@ -19,7 +19,7 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  if (session) return <Redirect href="/panel" />;
+  if (session) return <Redirect href="/" />;
 
   async function submit() {
     if (!isValidEmail(email) || password.length < 8) {
@@ -38,7 +38,7 @@ export default function LoginScreen() {
         setError(translateAuthError(signError));
         return;
       }
-      router.replace("/panel");
+      router.replace("/");
     } catch (caught) {
       setError(translateAuthError(caught));
     } finally {
@@ -65,7 +65,9 @@ export default function LoginScreen() {
         <Text style={styles.label}>Şifre</Text>
         <TextInput style={styles.input} secureTextEntry value={password} onChangeText={setPassword} />
         <ActionButton label={pending ? "Giriliyor…" : "Giriş yap"} onPress={submit} disabled={pending || Boolean(configError)} />
-        <Text style={styles.hint}>Müşteriler bu uygulamayı kullanmaz. Randevuyu web bağlantısından alırlar.</Text>
+        <Text style={styles.hint} onPress={() => router.push("/baslangic")}>
+          Müşteriyseniz randevu almak için geri dönün.
+        </Text>
       </View>
     </SafeAreaView>
   );

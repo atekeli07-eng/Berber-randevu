@@ -3,6 +3,7 @@ export * from "./types";
 export * from "./time";
 export * from "./slots";
 export * from "./install";
+export * from "./referral";
 export * from "./validation";
 export * from "./branding";
 export * from "./policy";
