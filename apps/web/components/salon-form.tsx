@@ -242,7 +242,7 @@ export function SalonForm({ salon }: { salon: Salon }) {
               <input className={inputClass} value={city} onChange={(event) => setCity(event.target.value)} />
             </Field>
           </div>
-          <Field label="Kısa tanıtım">
+          <Field label="Kısa tanıtım" hint="Randevu sayfasında salon adının altında görünür. Örnek: Erkek kuaförü">
             <textarea className={`${inputClass} h-28 py-3`} value={description} onChange={(event) => setDescription(event.target.value)} />
           </Field>
           <Field label="Çalışma saati özeti" hint="Müşteriye görünen not. Personelin kendi takvimi ayrıdır.">

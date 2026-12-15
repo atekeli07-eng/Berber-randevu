@@ -8,9 +8,13 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 export function PublicBooking({
   catalog,
+  logoUrl = null,
+  closed = false,
   turnstileSiteKey = null,
 }: {
   catalog: PublicCatalog;
+  logoUrl?: string | null;
+  closed?: boolean;
   turnstileSiteKey?: string | null;
 }) {
   return (
@@ -21,6 +25,8 @@ export function PublicBooking({
       workingHours={catalog.workingHours}
       daysOff={catalog.daysOff}
       busy={catalog.busy}
+      logoUrl={logoUrl}
+      closed={closed}
       turnstileSiteKey={turnstileSiteKey}
       onBook={async (input): Promise<BookAppointmentResult> => {
         const ticketResult = await issueBookingTicket(input.captchaToken);

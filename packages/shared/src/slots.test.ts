@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAvailableSlots } from "./slots";
+import { getAvailableSlots, getBookingSlotGrid, isBookingDayOpen, type BookingStaffDay } from "./slots";
 import { addCalendarDays, weekdayIndex, zonedDate } from "./time";
 import type { WorkingInterval } from "./types";
 
@@ -223,5 +223,201 @@ describe("getAvailableSlots", () => {
         now: NOW,
       }),
     ).toEqual([]);
+  });
+});
+
+function staffDay(
+  staffId: string,
+  startHour: number,
+  endHour: number,
+  busy: BookingStaffDay["busy"] = [],
+  dayOff = false,
+): BookingStaffDay {
+  return {
+    staffId,
+    workingHours: hours(startHour, endHour),
+    dayOff,
+    busy,
+  };
+}
+
+describe("getBookingSlotGrid", () => {
+  it("30 dakikalık ızgarada dolu saati de gösterir ama seçilemez kılar", () => {
+    const grid = getBookingSlotGrid({
+      date: DATE,
+      timeZone: TZ,
+      durationMinutes: 30,
+      staff: [
+        staffDay("emre", 9, 11, [
+          {
+            startsAt: zonedDate(DATE, 9 * 60, TZ),
+            endsAt: zonedDate(DATE, 9 * 60 + 30, TZ),
+          },
+        ]),
+      ],
+      now: NOW,
+    });
+    expect(grid.map((slot) => [slot.startsAt.toISOString(), slot.staffIds])).toEqual([
+      [iso(9 * 60), []],
+      [iso(9 * 60 + 30), ["emre"]],
+      [iso(10 * 60), ["emre"]],
+      [iso(10 * 60 + 30), ["emre"]],
+    ]);
+  });
+
+  it("hizmet süresi çakışan veya vardiyaya sığmayan saati kapatır", () => {
+    const grid = getBookingSlotGrid({
+      date: DATE,
+      timeZone: TZ,
+      durationMinutes: 60,
+      staff: [
+        staffDay("emre", 9, 11, [
+          {
+            startsAt: zonedDate(DATE, 9 * 60, TZ),
+            endsAt: zonedDate(DATE, 9 * 60 + 45, TZ),
+          },
+        ]),
+      ],
+      now: NOW,
+    });
+    const at = (minute: number) => grid.find((slot) => slot.startsAt.toISOString() === iso(minute));
+    expect(at(9 * 60)?.staffIds).toEqual([]);
+    expect(at(9 * 60 + 30)?.staffIds).toEqual([]);
+    expect(at(10 * 60)?.staffIds).toEqual(["emre"]);
+    expect(at(10 * 60 + 30)?.staffIds).toEqual([]);
+  });
+
+  it("öğle arasını ızgaraya koymaz", () => {
+    const dow = weekdayIndex(DATE);
+    const grid = getBookingSlotGrid({
+      date: DATE,
+      timeZone: TZ,
+      durationMinutes: 30,
+      staff: [
+        {
+          staffId: "emre",
+          workingHours: [
+            { dayOfWeek: dow, startMinute: 9 * 60, endMinute: 12 * 60 },
+            { dayOfWeek: dow, startMinute: 13 * 60, endMinute: 15 * 60 },
+          ],
+          dayOff: false,
+          busy: [],
+        },
+      ],
+      now: NOW,
+    });
+    const labels = grid.map((slot) => slot.startsAt.toISOString());
+    expect(labels).toContain(iso(11 * 60 + 30));
+    expect(labels).not.toContain(iso(12 * 60));
+    expect(labels).not.toContain(iso(12 * 60 + 30));
+    expect(labels).toContain(iso(13 * 60));
+  });
+
+  it("Farketmez: saat herhangi bir personel boşsa açıktır ve yalnız boş olanlara yazılır", () => {
+    const grid = getBookingSlotGrid({
+      date: DATE,
+      timeZone: TZ,
+      durationMinutes: 30,
+      staff: [
+        staffDay("emre", 9, 11, [
+          {
+            startsAt: zonedDate(DATE, 9 * 60, TZ),
+            endsAt: zonedDate(DATE, 10 * 60, TZ),
+          },
+        ]),
+        staffDay("kerem", 9, 11),
+      ],
+      now: NOW,
+    });
+    const nine = grid.find((slot) => slot.startsAt.toISOString() === iso(9 * 60));
+    const ten = grid.find((slot) => slot.startsAt.toISOString() === iso(10 * 60));
+    expect(nine?.staffIds).toEqual(["kerem"]);
+    expect(ten?.staffIds).toEqual(["emre", "kerem"]);
+  });
+
+  it("herkes doluysa saati kırmızıda bırakır", () => {
+    const busy = [
+      {
+        startsAt: zonedDate(DATE, 9 * 60, TZ),
+        endsAt: zonedDate(DATE, 11 * 60, TZ),
+      },
+    ];
+    const grid = getBookingSlotGrid({
+      date: DATE,
+      timeZone: TZ,
+      durationMinutes: 30,
+      staff: [staffDay("emre", 9, 11, busy), staffDay("kerem", 9, 11, busy)],
+      now: NOW,
+    });
+    expect(grid.length).toBeGreaterThan(0);
+    expect(grid.every((slot) => slot.staffIds.length === 0)).toBe(true);
+    expect(
+      isBookingDayOpen({
+        date: DATE,
+        timeZone: TZ,
+        staff: [staffDay("emre", 9, 11, busy), staffDay("kerem", 9, 11, busy)],
+        now: NOW,
+      }),
+    ).toBe(true);
+  });
+
+  it("izinli personeli saymaz; herkes izinliyse günü kapatır", () => {
+    const grid = getBookingSlotGrid({
+      date: DATE,
+      timeZone: TZ,
+      durationMinutes: 30,
+      staff: [staffDay("emre", 9, 11, [], true), staffDay("kerem", 9, 11)],
+      now: NOW,
+    });
+    expect(grid[0]?.staffIds).toEqual(["kerem"]);
+    expect(
+      isBookingDayOpen({
+        date: DATE,
+        timeZone: TZ,
+        staff: [staffDay("emre", 9, 11, [], true)],
+        now: NOW,
+      }),
+    ).toBe(false);
+  });
+
+  it("bugünün geçmiş saatlerini listeler ama seçilemez kılar", () => {
+    const now = zonedDate(DATE, 10 * 60, TZ);
+    const grid = getBookingSlotGrid({
+      date: DATE,
+      timeZone: TZ,
+      durationMinutes: 30,
+      staff: [staffDay("emre", 9, 12)],
+      now,
+      minLeadMinutes: 15,
+    });
+    const at = (minute: number) => grid.find((slot) => slot.startsAt.toISOString() === iso(minute));
+    expect(at(9 * 60)?.staffIds).toEqual([]);
+    expect(at(10 * 60)?.staffIds).toEqual([]);
+    expect(at(10 * 60 + 30)?.staffIds).toEqual(["emre"]);
+  });
+
+  it("geçmiş günü ve kapalı hafta gününü açmaz", () => {
+    expect(
+      isBookingDayOpen({
+        date: addCalendarDays(DATE, -1),
+        timeZone: TZ,
+        staff: [staffDay("emre", 9, 18)],
+        now: NOW,
+      }),
+    ).toBe(false);
+    const otherDay = (weekdayIndex(DATE) + 1) % 7;
+    expect(
+      isBookingDayOpen({
+        date: DATE,
+        timeZone: TZ,
+        staff: [
+          {
+            workingHours: [{ dayOfWeek: otherDay, startMinute: 9 * 60, endMinute: 18 * 60 }],
+            dayOff: false,
+          },
+        ],
+        now: NOW,
+      }),
+    ).toBe(false);
   });
 });
