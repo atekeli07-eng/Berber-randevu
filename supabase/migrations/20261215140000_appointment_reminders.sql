@@ -58,9 +58,9 @@ as $$
       values
         ('day'::text, a.starts_at - interval '24 hours', a.starts_at - interval '2 hours'),
         ('hour'::text, a.starts_at - interval '1 hour', a.starts_at)
-    ) as window(kind, opens_at, closes_at)
-    where p_now >= window.opens_at
-      and p_now < window.closes_at
+    ) as w(kind, opens_at, closes_at)
+    where p_now >= w.opens_at
+      and p_now < w.closes_at
   ) due on true
   where a.status = 'booked'
     and a.starts_at > p_now
