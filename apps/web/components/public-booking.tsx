@@ -4,14 +4,27 @@ import type { BookAppointmentResult } from "@berber/shared";
 import { BookingWizard } from "@/components/booking-wizard";
 import { issueBookingTicket } from "@/lib/issue-ticket";
 import type { PublicCatalog } from "@/lib/catalog";
+import type { BookingAccount } from "@/lib/customer-session";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 export function PublicBooking({
   catalog,
+  logoUrl = null,
+  closed = false,
   turnstileSiteKey = null,
+  account = null,
+  initialServiceId = null,
+  initialStaffId = null,
+  initialStep = 0,
 }: {
   catalog: PublicCatalog;
+  logoUrl?: string | null;
+  closed?: boolean;
   turnstileSiteKey?: string | null;
+  account?: BookingAccount | null;
+  initialServiceId?: string | null;
+  initialStaffId?: string | null;
+  initialStep?: number;
 }) {
   return (
     <BookingWizard
@@ -21,7 +34,13 @@ export function PublicBooking({
       workingHours={catalog.workingHours}
       daysOff={catalog.daysOff}
       busy={catalog.busy}
+      logoUrl={logoUrl}
+      closed={closed}
       turnstileSiteKey={turnstileSiteKey}
+      account={account && account.linked ? { name: account.name, phone: account.phone, appointments: account.appointments } : null}
+      initialServiceId={initialServiceId}
+      initialStaffId={initialStaffId}
+      initialStep={initialStep}
       onBook={async (input): Promise<BookAppointmentResult> => {
         const ticketResult = await issueBookingTicket(input.captchaToken);
         if ("error" in ticketResult) throw new Error(ticketResult.error);

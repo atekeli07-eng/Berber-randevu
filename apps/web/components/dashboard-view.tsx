@@ -1,4 +1,4 @@
-import { APPOINTMENT_STATUS_LABEL, formatSlotTime, type AppointmentStatus } from "@berber/shared";
+import { APPOINTMENT_STATUS_LABEL, formatSlotTime, type AppointmentStatus, type DaySummary } from "@berber/shared";
 import Link from "next/link";
 import { CopyLink } from "./copy-link";
 import { Card } from "./ui";
@@ -24,6 +24,7 @@ export function DashboardView({
   serviceCount,
   upcoming,
   timeZone,
+  summary,
 }: {
   salonName: string;
   city: string | null;
@@ -36,6 +37,7 @@ export function DashboardView({
   serviceCount: number;
   upcoming: DashItem[];
   timeZone: string;
+  summary?: DaySummary | null;
 }) {
   return (
     <div className="space-y-6">
@@ -48,6 +50,19 @@ export function DashboardView({
         </div>
       </div>
 
+      {summary ? (
+        <Card className="space-y-2">
+          <p className="text-xs font-semibold tracking-[0.16em] text-gold">GÜNÜN ÖZETİ</p>
+          <p className="font-serif text-3xl">{summary.bookedCount} randevu</p>
+          <p className="text-sm">
+            {summary.next
+              ? `Sıradaki: ${formatSlotTime(new Date(summary.next.startsAt), timeZone)} · ${summary.next.customerName} · ${summary.next.serviceName}`
+              : "Sırada bekleyen müşteri yok."}
+          </p>
+          <p className="text-sm text-muted">{summary.freeSlots} boş başlangıç kaldı.</p>
+        </Card>
+      ) : null}
+
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Bugün bekleyen" value={bookedToday} />
         <Stat label="Bugün biten" value={doneToday} />
@@ -57,7 +72,7 @@ export function DashboardView({
 
       <Card>
         <h2 className="font-serif text-2xl">Müşteri bağlantısı</h2>
-        <p className="mt-1 mb-4 text-sm text-muted">Hesap açmadan randevu alırlar. Bağlantıyı dilediğiniz yerde paylaşın.</p>
+        <p className="mt-1 mb-4 text-sm text-muted">Kodla hesap açabilirler. Salon bağlantısından hesapsız da yazabilirler.</p>
         <CopyLink path={bookingPath} />
       </Card>
 

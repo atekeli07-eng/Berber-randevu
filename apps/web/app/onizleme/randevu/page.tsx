@@ -1,29 +1,58 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import type { BookAppointmentResult } from "@berber/shared";
 import { resolveSalonImage } from "@berber/shared";
 import { BookingWizard } from "@/components/booking-wizard";
-import { SalonBanner } from "@/components/salon-banner";
-import { ThemeBar } from "@/components/theme-toggle";
 import { sampleSalon } from "@/lib/sample";
 
 export default function PreviewBookingPage() {
-  const sample = sampleSalon();
   return (
-    <main className="mx-auto max-w-lg px-4 py-8">
-      <ThemeBar />
-      <p className="mb-4 rounded-2xl bg-warn-soft px-3 py-2 text-sm text-gold">
+    <Suspense>
+      <PreviewBooking />
+    </Suspense>
+  );
+}
+
+function PreviewBooking() {
+  const sample = sampleSalon();
+  const params = useSearchParams();
+  const account =
+    params.get("hesap") === "1"
+      ? {
+          name: params.get("ad") || "Ayşe Demir",
+          phone: params.get("tel") || "05329998877",
+          appointments: [
+            {
+              id: "gecmis",
+              salonSlug: sample.salon.slug,
+              salonName: sample.salon.name,
+              serviceName: "Saç kesimi",
+              staffName: "Emre Usta",
+              startsAt: "2026-11-01T11:00:00.000Z",
+              endsAt: "2026-11-01T11:30:00.000Z",
+              customerName: params.get("ad") || "Ayşe Demir",
+              managePath: null,
+              preview: true,
+              serviceId: "svc-sac",
+              staffId: "st-emre",
+              status: "done",
+            },
+          ],
+        }
+      : null;
+  return (
+    <main className="mx-auto min-h-screen w-full max-w-md px-4 pb-10">
+      <p className="mt-3 rounded-2xl bg-warn-soft px-3 py-2 text-center text-xs text-gold">
         Örnek veri. Randevu bir salona kaydedilmez.
       </p>
-      <SalonBanner
-        salon={sample.salon}
-        logoUrl={resolveSalonImage(undefined, sample.salon.logo_path)}
-        coverUrl={resolveSalonImage(undefined, sample.salon.cover_path)}
-      />
       <BookingWizard
         {...sample}
         preview
+        account={account}
+        logoUrl={resolveSalonImage(undefined, sample.salon.logo_path)}
         onBook={async (input): Promise<BookAppointmentResult> => {
           const service = sample.services.find((item) => item.id === input.serviceId);
           const person = sample.staff.find((item) => item.id === input.staffId);

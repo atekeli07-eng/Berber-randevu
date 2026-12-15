@@ -28,6 +28,8 @@ export type Salon = {
   suspended?: boolean | null;
   /** Havale açıklamasına yazılan kısa kod. */
   payment_code?: string | null;
+  /** Müşterinin uygulamada salonu bulduğu 6 haneli kod. */
+  referral_code?: string | null;
   created_at: string;
   updated_at: string;
 };

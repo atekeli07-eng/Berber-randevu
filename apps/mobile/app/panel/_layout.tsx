@@ -41,13 +41,21 @@ export default function PanelLayout() {
             : "closed",
         );
       })
-      .catch(() => {
+      .catch(async (caught) => {
+        const message = caught instanceof Error ? caught.message : "";
+        if (message.includes("bağlı salon yok") && session) {
+          const { data } = await getSupabase().from("customers").select("id").eq("id", session.user.id).maybeSingle();
+          if (data) {
+            router.replace("/musteri");
+            return;
+          }
+        }
         setRole("owner");
         setGate("open");
       });
   }, [session]);
   if (!ready || (session && gate === "loading")) return null;
-  if (!session) return <Redirect href="/giris" />;
+  if (!session) return <Redirect href="/baslangic" />;
   if (gate === "closed") {
     return (
       <View style={[styles.root, styles.closed, { paddingTop: insets.top }]}>

@@ -1,3 +1,4 @@
+import { CUSTOMER_EMAIL_DOMAIN } from "@berber/shared";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasSupabaseEnv, supabaseEnv } from "./env";
@@ -43,6 +44,18 @@ export async function updateSession(request: NextRequest) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/giris";
     return NextResponse.redirect(redirectUrl);
+  }
+
+  const customer = user?.email?.endsWith(`@${CUSTOMER_EMAIL_DOMAIN}`) ?? false;
+
+  if (customer && (pathname.startsWith("/panel") || pathname === "/giris" || pathname === "/kayit")) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/musteri";
+    const redirect = NextResponse.redirect(redirectUrl);
+    response.cookies.getAll().forEach((cookie) => {
+      redirect.cookies.set(cookie);
+    });
+    return redirect;
   }
 
   if (user && (pathname === "/giris" || pathname === "/kayit")) {

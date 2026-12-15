@@ -18,7 +18,10 @@ const MONTHS = [
   "Kasım",
   "Aralık",
 ];
-const HEADS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+const HEADS = {
+  monday: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"],
+  sunday: ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"],
+} as const;
 
 function monthStart(date: string): string {
   return `${date.slice(0, 7)}-01`;
@@ -38,15 +41,21 @@ export function MonthCalendar({
   selected,
   onSelect,
   isAvailable,
+  weekStartsOn = "monday",
+  titleClassName = "font-serif text-lg",
 }: {
   today: string;
   selected: string | null;
   onSelect: (date: string) => void;
   isAvailable: (date: string) => boolean;
+  /** Müşteri takvimi pazarla, panel takvimi pazartesiyle açılır. */
+  weekStartsOn?: "monday" | "sunday";
+  titleClassName?: string;
 }) {
   const [visible, setVisible] = useState(monthStart(selected ?? today));
   const cells = useMemo(() => {
-    const lead = (weekdayIndex(visible) + 6) % 7;
+    const dow = weekdayIndex(visible);
+    const lead = weekStartsOn === "sunday" ? dow : (dow + 6) % 7;
     const days: Array<string | null> = Array.from({ length: lead }, () => null);
     let cursor = visible;
     while (cursor.slice(0, 7) === visible.slice(0, 7)) {
@@ -55,7 +64,7 @@ export function MonthCalendar({
     }
     while (days.length % 7 !== 0) days.push(null);
     return days;
-  }, [visible]);
+  }, [visible, weekStartsOn]);
 
   const title = `${MONTHS[Number(visible.slice(5, 7)) - 1]} ${visible.slice(0, 4)}`;
 
@@ -65,13 +74,13 @@ export function MonthCalendar({
         <button type="button" className="h-10 rounded-full px-3 text-sm" onClick={() => setVisible(shiftMonth(visible, -1))}>
           ←
         </button>
-        <p className="font-serif text-lg">{title}</p>
+        <p className={titleClassName}>{title}</p>
         <button type="button" className="h-10 rounded-full px-3 text-sm" onClick={() => setVisible(shiftMonth(visible, 1))}>
           →
         </button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
-        {HEADS.map((day) => (
+        {HEADS[weekStartsOn].map((day) => (
           <div key={day} className="py-1">
             {day}
           </div>
@@ -90,7 +99,7 @@ export function MonthCalendar({
                 "h-10 rounded-full text-sm",
                 isSelected && "bg-metal text-on-gold",
                 !isSelected && available && "hover:bg-paper",
-                !available && "text-muted/40",
+                !available && "text-muted/35 disabled:opacity-40",
                 date === today && !isSelected && "ring-1 ring-metal",
               )}
             >

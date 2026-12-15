@@ -2,7 +2,7 @@
 
 import { AppointmentsBoard } from "@/components/appointments-board";
 import { DashboardView } from "@/components/dashboard-view";
-import { formatDayHeading, formatSalonAddress, resolveSalonImage } from "@berber/shared";
+import { daySummary, formatDayHeading, formatSalonAddress, getAvailableSlots, resolveSalonImage } from "@berber/shared";
 import { ThemeBar } from "@/components/theme-toggle";
 import { sampleSalon } from "@/lib/sample";
 
@@ -34,6 +34,33 @@ export default function PreviewPanelPage() {
           serviceName: item.serviceName,
         }))}
         timeZone={sample.salon.timezone}
+        summary={daySummary({
+          now: new Date(),
+          freeSlots: sample.staff.reduce((sum, person) => {
+            return (
+              sum +
+              getAvailableSlots({
+                date: sample.today,
+                timeZone: sample.salon.timezone,
+                durationMinutes: 30,
+                workingHours: sample.workingHours
+                  .filter((row) => row.staff_id === person.id)
+                  .map((row) => ({ dayOfWeek: row.day_of_week, startMinute: row.start_minute, endMinute: row.end_minute })),
+                dayOff: sample.daysOff.some((row) => row.staff_id === person.id && row.off_date === sample.today),
+                busy: sample.busy
+                  .filter((row) => row.staff_id === person.id)
+                  .map((row) => ({ startsAt: new Date(row.starts_at), endsAt: new Date(row.ends_at) })),
+              }).length
+            );
+          }, 0),
+          appointments: sample.appointments.map((item) => ({
+            startsAt: item.startsAt,
+            endsAt: item.endsAt,
+            status: item.status,
+            customerName: item.customerName,
+            serviceName: item.serviceName,
+          })),
+        })}
       />
       <AppointmentsBoard
         salon={sample.salon}
