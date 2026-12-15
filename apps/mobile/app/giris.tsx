@@ -66,7 +66,7 @@ export default function LoginScreen() {
         <TextInput style={styles.input} secureTextEntry value={password} onChangeText={setPassword} />
         <ActionButton label={pending ? "Giriliyor…" : "Giriş yap"} onPress={submit} disabled={pending || Boolean(configError)} />
         <Text style={styles.hint} onPress={() => router.push("/baslangic")}>
-          Müşteriyseniz randevu almak için geri dönün.
+          Müşteriler salon koduyla bu uygulamadan veya web’den randevu alır. Hesapsız randevu, salonun bağlantısından da yazılır. Bu ekran salon sahibi içindir.
         </Text>
       </View>
     </SafeAreaView>
