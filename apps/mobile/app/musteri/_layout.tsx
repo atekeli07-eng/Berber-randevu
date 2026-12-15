@@ -1,7 +1,9 @@
 import { Redirect, Slot, usePathname, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useEffect } from "react";
 import { useAuth } from "@/src/auth";
+import { registerCustomerPush } from "@/src/reminders";
 import { useColors } from "@/src/theme-context";
 
 const TABS = [
@@ -17,6 +19,9 @@ export default function CustomerLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const bare = path.endsWith("/kayit") || path.endsWith("/giris");
+  useEffect(() => {
+    if (session && !bare) void registerCustomerPush();
+  }, [session, bare]);
   if (!ready) return null;
   if (!session && !bare) return <Redirect href="/baslangic" />;
   if (bare) return <Slot />;

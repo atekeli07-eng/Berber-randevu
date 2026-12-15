@@ -3,9 +3,18 @@
 import { qrMatrix, referralAppUrl, referralJoinPath } from "@berber/shared";
 import { useEffect, useState } from "react";
 import { CopyLink } from "./copy-link";
+import { QrMark, QrPoster } from "./qr-poster";
 import { Button, Card } from "./ui";
 
-export function ReferralCard({ code, salonName }: { code: string; salonName: string }) {
+export function ReferralCard({
+  code,
+  salonName,
+  logoUrl = null,
+}: {
+  code: string;
+  salonName: string;
+  logoUrl?: string | null;
+}) {
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
   const shareUrl = referralJoinPath(code);
@@ -51,24 +60,7 @@ export function ReferralCard({ code, salonName }: { code: string; salonName: str
       <CopyLink path={shareUrl} />
       <p className="text-xs text-muted">Uygulama bağlantısı: {referralAppUrl(code)}</p>
       {origin ? <QrMark matrix={qrMatrix(`${origin}${shareUrl}`)} /> : null}
+      <QrPoster salonName={salonName} code={code} logoUrl={logoUrl} />
     </Card>
-  );
-}
-
-function QrMark({ matrix }: { matrix: boolean[][] }) {
-  const cells = matrix;
-  return (
-    <div className="inline-block rounded-2xl bg-white p-3" aria-label="Davet kodu QR">
-      <div
-        className="grid"
-        style={{ gridTemplateColumns: `repeat(${cells.length}, 6px)` }}
-      >
-        {cells.flatMap((row, y) =>
-          row.map((on, x) => (
-            <span key={`${y}-${x}`} className={on ? "h-1.5 w-1.5 bg-black" : "h-1.5 w-1.5 bg-white"} />
-          )),
-        )}
-      </div>
-    </div>
   );
 }

@@ -8,7 +8,7 @@ export function ScreenTitle({ kicker, title }: { kicker?: string; title: string 
       {kicker ? (
         <Text style={{ color: colors.gold, fontSize: 12, fontWeight: "700", letterSpacing: 1.4 }}>{kicker}</Text>
       ) : null}
-      <Text style={{ color: colors.ink, fontSize: 32, fontWeight: "600" }}>{title}</Text>
+      <Text style={{ color: colors.ink, fontSize: 34, fontWeight: "600", fontFamily: "serif" }}>{title}</Text>
     </View>
   );
 }

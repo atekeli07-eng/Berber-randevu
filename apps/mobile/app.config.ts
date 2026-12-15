@@ -21,6 +21,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       CFBundleDisplayName: "Berberimrandevu",
       ITSAppUsesNonExemptEncryption: false,
       NSPhotoLibraryUsageDescription: "Salon logosu ve kapak görseli seçmek için fotoğraf arşivi kullanılır.",
+      NSCalendarsUsageDescription: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
     },
   },
   android: {
@@ -34,6 +35,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     "expo-router",
+    "expo-notifications",
+    [
+      "expo-calendar",
+      {
+        calendarPermission: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
+      },
+    ],
     [
       "expo-image-picker",
       {

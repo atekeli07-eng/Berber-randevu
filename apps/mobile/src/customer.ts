@@ -40,6 +40,9 @@ export type CustomerAppointment = {
   salonName: string;
   timezone: string;
   cutoffHours: number;
+  serviceId: string | null;
+  staffId: string | null;
+  salonSlug: string;
 };
 
 const LAST_SALON = "berberimrandevu-musteri-salon";
@@ -186,13 +189,13 @@ export async function loadMyAppointments(): Promise<CustomerAppointment[]> {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from("appointments")
-    .select("id, starts_at, ends_at, status, service:services(name), staff:staff(name), salon:salons(name, timezone, cancellation_cutoff_hours)")
+    .select("id, starts_at, ends_at, status, service:services(id, name), staff:staff(id, name), salon:salons(name, slug, timezone, cancellation_cutoff_hours)")
     .order("starts_at", { ascending: false });
   if (error) throw new Error(translateError(error));
   return ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
-    const service = one(row.service) as { name?: string } | null;
-    const staff = one(row.staff) as { name?: string } | null;
-    const salon = one(row.salon) as { name?: string; timezone?: string; cancellation_cutoff_hours?: number } | null;
+    const service = one(row.service) as { id?: string; name?: string } | null;
+    const staff = one(row.staff) as { id?: string; name?: string } | null;
+    const salon = one(row.salon) as { name?: string; slug?: string; timezone?: string; cancellation_cutoff_hours?: number } | null;
     return {
       id: String(row.id),
       startsAt: String(row.starts_at),
@@ -201,8 +204,11 @@ export async function loadMyAppointments(): Promise<CustomerAppointment[]> {
       serviceName: service?.name ?? "Hizmet",
       staffName: staff?.name ?? "Berber",
       salonName: salon?.name ?? "Salon",
-      timezone: salon?.timezone ?? "Europe/Istanbul",
-      cutoffHours: salon?.cancellation_cutoff_hours ?? 3,
+      timezone: String(salon?.timezone ?? "Europe/Istanbul"),
+      cutoffHours: Number(salon?.cancellation_cutoff_hours ?? 3),
+      serviceId: service?.id ? String(service.id) : null,
+      staffId: staff?.id ? String(staff.id) : null,
+      salonSlug: String(salon?.slug ?? ""),
     };
   });
 }

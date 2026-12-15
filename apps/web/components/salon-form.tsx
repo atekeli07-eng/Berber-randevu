@@ -198,7 +198,7 @@ export function SalonForm({ salon }: { salon: Salon }) {
         <h2 className="mb-3 font-serif text-2xl">Randevu bağlantısı</h2>
         <CopyLink path={`/s/${slug}`} />
       </Card>
-      {salon.referral_code ? <ReferralCard code={salon.referral_code} salonName={salon.name} /> : null}
+      {salon.referral_code ? <ReferralCard code={salon.referral_code} salonName={salon.name} logoUrl={logoUrl} /> : null}
       <Card className="space-y-4">
         <h2 className="font-serif text-2xl">Görseller</h2>
         <p className="text-sm text-muted">JPG, PNG veya WebP. Logo 512, kapak 1600 piksele küçültülür. En fazla 2 MB.</p>

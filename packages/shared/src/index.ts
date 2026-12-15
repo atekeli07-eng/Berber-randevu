@@ -4,6 +4,7 @@ export * from "./time";
 export * from "./slots";
 export * from "./install";
 export * from "./referral";
+export * from "./experience";
 export * from "./validation";
 export * from "./branding";
 export * from "./policy";

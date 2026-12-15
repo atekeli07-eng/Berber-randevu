@@ -27,7 +27,7 @@ export async function loadBookingAccount(salonId: string, salonSlug: string): Pr
     .maybeSingle();
   const { data: rows } = await supabase
     .from("appointments")
-    .select("id, starts_at, ends_at, customer_name, service:services(name), staff:staff(name), salon:salons(name, slug)")
+    .select("id, starts_at, ends_at, status, customer_name, service:services(id, name), staff:staff(id, name), salon:salons(name, slug)")
     .eq("customer_id", user.id)
     .order("starts_at", { ascending: false });
   const appointments = ((rows ?? []) as Array<Record<string, unknown>>)
@@ -56,6 +56,9 @@ function toAppointment(row: Record<string, unknown>): DeviceAppointment {
     customerName: String(row.customer_name ?? ""),
     managePath: null,
     preview: false,
+    serviceId: service?.id ? String(service.id) : null,
+    staffId: staff?.id ? String(staff.id) : null,
+    status: row.status ? String(row.status) : null,
   };
 }
 

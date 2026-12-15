@@ -8,10 +8,16 @@ import {
   formatSlotTime,
   formatTurkishMobile,
   getBookingSlotGrid,
+  buildIcs,
+  directionsHref,
   instagramUrl,
   isBookingDayOpen,
+  rebookPath,
+  rebookTarget,
   normalizePersonName,
   normalizeTurkishMobile,
+  toTelHref,
+  whatsAppHref,
   shouldOfferAddToHome,
   type BookAppointmentResult,
   type BookingStaffDay,
@@ -75,6 +81,9 @@ export function BookingWizard({
   logoUrl = null,
   turnstileSiteKey = null,
   account = null,
+  initialServiceId = null,
+  initialStaffId = null,
+  initialStep = 0,
 }: {
   salon: Salon;
   services: Service[];
@@ -97,12 +106,16 @@ export function BookingWizard({
   turnstileSiteKey?: string | null;
   /** Giriş yapmış müşteri. Ad ve telefon dolar; randevular hesaptan gelir. */
   account?: { name: string; phone: string; appointments: DeviceAppointment[] } | null;
+  initialServiceId?: string | null;
+  initialStaffId?: string | null;
+  initialStep?: number;
 }) {
   const [now] = useState(() => new Date());
-  const [step, setStep] = useState(0);
+  const rebook = Boolean(initialServiceId && initialStaffId);
+  const [step, setStep] = useState(rebook ? initialStep : 0);
   const [view, setView] = useState<"book" | "mine">("book");
-  const [serviceId, setServiceId] = useState<string | null>(null);
-  const [staffId, setStaffId] = useState<string | null>(null);
+  const [serviceId, setServiceId] = useState<string | null>(rebook ? initialServiceId : null);
+  const [staffId, setStaffId] = useState<string | null>(rebook ? initialStaffId : null);
   const [date, setDate] = useState<string | null>(null);
   const [slotIso, setSlotIso] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -291,7 +304,7 @@ export function BookingWizard({
   const subtitle = salonSubtitle(salon.description);
 
   return (
-    <div>
+    <div className="motion-soft">
       <div className="flex items-center justify-between gap-3 pt-3">
         <button
           type="button"
@@ -359,6 +372,7 @@ export function BookingWizard({
             </a>
           ) : null}
         </div>
+        <SalonContacts salon={salon} />
       </header>
 
       {view === "mine" ? (
@@ -427,7 +441,7 @@ export function BookingWizard({
             </p>
           </div>
 
-          <div className="mt-4">
+          <div key={step} className="step-fade mt-6">
             {step === 0 ? (
               <div className="space-y-3">
                 {services.map((item) => (
@@ -700,6 +714,19 @@ function MyAppointments({
                   Görüntüle veya iptal et
                 </Link>
               ) : null}
+              <AddToCalendar
+                title={`${item.serviceName} · ${item.salonName}`}
+                description={item.staffName}
+                location={item.salonName}
+                startsAt={item.startsAt}
+                endsAt={item.endsAt}
+                uid={`${item.id}@berberimrandevu`}
+              />
+              {item.serviceId && item.staffId && new Date(item.endsAt).getTime() < Date.now() ? (
+                <Link href={rebookPath(item.salonSlug, rebookTarget({ serviceId: item.serviceId, staffId: item.staffId }))} className="mt-2 block font-semibold text-metal">
+                  Tekrar randevu al
+                </Link>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -749,6 +776,14 @@ function SuccessCard({
       >
         Randevularım
       </button>
+      <AddToCalendar
+        title={`${result.service_name} · ${result.salon_name}`}
+        description={result.staff_name}
+        location={result.salon_name}
+        startsAt={result.starts_at}
+        endsAt={result.ends_at}
+        uid={`${result.id}@berberimrandevu`}
+      />
       {result.manage_token ? (
         <p className="mt-3 text-sm">
           <Link className="font-semibold text-metal" href={preview ? "/onizleme/iptal" : `/r/${result.manage_token}`}>
@@ -865,6 +900,78 @@ function salonSubtitle(description: string | null): { text: string; short: boole
   if (!text) return null;
   if (text.length <= 40) return { text: text.toLocaleUpperCase("tr"), short: true };
   return { text, short: false };
+}
+
+function SalonContacts({
+  salon,
+}: {
+  salon: Pick<Salon, "name" | "phone" | "address" | "district" | "city" | "maps_url">;
+}) {
+  const tel = salon.phone ? toTelHref(salon.phone) : null;
+  const whatsapp = salon.phone ? whatsAppHref(salon.phone) : null;
+  const map = directionsHref({
+    mapsUrl: salon.maps_url,
+    address: [salon.address, salon.district, salon.city].filter(Boolean).join(", "),
+  });
+  if (!tel && !whatsapp && !map) return null;
+  return (
+    <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm font-semibold">
+      {map ? (
+        <a className="rounded-full border border-line bg-card px-3 py-2" href={map} target="_blank" rel="noreferrer">
+          Yol tarifi
+        </a>
+      ) : null}
+      {tel ? (
+        <a className="rounded-full border border-line bg-card px-3 py-2" href={tel}>
+          Ara
+        </a>
+      ) : null}
+      {whatsapp ? (
+        <a className="rounded-full border border-line bg-card px-3 py-2" href={whatsapp} target="_blank" rel="noreferrer">
+          WhatsApp
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+function AddToCalendar({
+  title,
+  description,
+  location,
+  startsAt,
+  endsAt,
+  uid,
+}: {
+  title: string;
+  description?: string | null;
+  location?: string | null;
+  startsAt: string;
+  endsAt: string;
+  uid: string;
+}) {
+  function download() {
+    const ics = buildIcs({
+      uid,
+      title,
+      description,
+      location,
+      startsAt: new Date(startsAt),
+      endsAt: new Date(endsAt),
+    });
+    const file = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "randevu.ics";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+  return (
+    <button type="button" onClick={download} className="mt-3 block text-left text-sm font-semibold text-metal">
+      Takvime ekle
+    </button>
+  );
 }
 
 function isSlotTaken(error: unknown): boolean {
