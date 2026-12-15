@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "1 ay ücretsiz dene",
-  description: "Berber salonunuz için randevu sayfasını 30 gün ücretsiz açın. Kart gerekmez. Müşteri hesap açmadan saat seçer.",
+  description: "Berber salonunuz için randevu sayfasını 30 gün ücretsiz açın. Kart gerekmez. Müşteri salon koduyla hesap açar.",
   openGraph: {
     title: "1 ay ücretsiz dene · Berberimrandevu",
     description: "Salonunuzu kaydedin. Kart istenmez.",

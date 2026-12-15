@@ -8,7 +8,7 @@ export function SiteFooter({ operator }: { operator: Operator }) {
         <div>
           <p className="font-serif text-2xl">Berberimrandevu</p>
           <p className="mt-3 max-w-sm text-sm leading-6 text-on-dark/70">
-            Erkek kuaförü ve berber salonları için randevu sayfası. Müşteri hesap açmaz; siz günü telefondan görürsünüz.
+            Erkek kuaförü ve berber salonları için randevu sayfası. Salon ve müşteri hesabıyla günü telefondan görürsünüz.
           </p>
         </div>
         <div className="text-sm leading-6">
@@ -24,6 +24,7 @@ export function SiteFooter({ operator }: { operator: Operator }) {
         </div>
         <nav className="flex flex-col gap-2 text-sm">
           <Link href="/gizlilik" className="text-on-dark/80 hover:text-on-dark">Gizlilik</Link>
+          <Link href="/hesap-sil" className="text-on-dark/80 hover:text-on-dark">Hesap silme</Link>
           <Link href="/kvkk" className="text-on-dark/80 hover:text-on-dark">KVKK</Link>
           <Link href="/kosullar" className="text-on-dark/80 hover:text-on-dark">Kullanım koşulları</Link>
           <Link href="/giris" className="text-on-dark/80 hover:text-on-dark">Giriş yap</Link>

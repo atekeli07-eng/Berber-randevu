@@ -1,10 +1,10 @@
 # Berberimrandevu
 
-Türkiye’deki berber salonları için randevu defteri. Salon sahibi panele girer, hizmetlerini ve ekibini tanımlar, müşterisine tek bir bağlantı verir. Müşteri hesap açmaz; hizmet, berber, gün ve saat seçip adını ve telefonunu bırakır.
+Türkiye’deki berber salonları için randevu defteri. Salon sahibi panele girer, hizmetlerini ve ekibini tanımlar, müşterisine davet kodunu verir. Müşteri ad, telefon ve şifreyle hesap açar. İsteyen, web bağlantısından hesap açmadan da randevu yazar.
 
 Saatler `Europe/Istanbul` saat dilimindedir. Aynı personele aynı aralık iki kez yazılamaz; bu kural hem ekranda hem veritabanında durur.
 
-Bu sürümde müşteriye SMS, WhatsApp veya e-posta gitmez. Gönderim için kuyruk tabloları hazırdır, worker yoktur.
+Hatırlatma, izin veren müşteriye Expo bildirimi olarak gider. SMS, WhatsApp veya e-posta gitmez.
 
 Yayına almak için adım adım anlatım: [docs/YAYINA-ALMA.md](docs/YAYINA-ALMA.md). Mağaza metinleri `docs/store` altındadır.
 
@@ -216,12 +216,13 @@ eas build -p android --profile preview
 2. App Store Connect’te yeni bir uygulama açın. Bundle ID, `com.berberimrandevu.app` olmalı. Bu kimliği Apple Developer → Identifiers altında da oluşturun.
 3. Uygulama adı: **Berberimrandevu**. Birincil dil Türkçe olabilir.
 4. Gizlilik politikası URL’si isteyecek. Web’de `/gizlilik` sayfasını yayınlayıp adresini yazın. Destek e-postası `NEXT_PUBLIC_CONTACT_EMAIL` değişkeninden gelir.
-5. Hesap silme: uygulama içinde **Ayarlar → Hesabı ve salonu sil** vardır. Web panelinde de **Salon** sayfasındadır. İnceleme notuna bu yolu yazın.
+5. Hesap silme: salon sahibi **Ayarlar → Hesabı ve salonu sil**, müşteri **Hesap → Hesabımı sil**. Herkese açık adres `/hesap-sil`. İnceleme notuna bu yolları yazın.
 6. Dışa aktarma uyumu: uygulama yalnızca HTTPS kullanır, `ITSAppUsesNonExemptEncryption` kapalıdır. Connect’te “özel şifreleme yok” deyin.
-7. `apps/mobile/eas.json` içindeki `submit.production.ios` alanlarını doldurun:
-   - `appleId`: Apple ID e-postanız
-   - `ascAppId`: App Store Connect’teki uygulamanın sayısal kimliği (App Information → Apple ID)
-   - `appleTeamId`: developer.apple.com üyelik sayfasındaki Team ID
+7. `apps/mobile/eas.json` içindeki `submit.production.ios` App Store Connect API anahtarı kullanır:
+   - `appleTeamId`: `BT9A8QP734`
+   - `ascAppId`: uygulama kaydı açılınca gelecek sayı. Şimdilik `TODO_ASC_APP_ID`
+   - `ascApiKeyPath`: `./asc-api-key.p8`
+   - `ascApiKeyId` ve `ascApiKeyIssuerId`: `ASC_KEY_ID` ve `ASC_ISSUER_ID` ortam değişkenleri
 8. Derleyin ve gönderin:
 
 ```bash
@@ -231,14 +232,14 @@ eas submit -p ios --profile production
 
 İlk gönderimde EAS, dağıtım sertifikası ve profil oluşturmak için soru sorar. Apple hesabınızla giriş yapın.
 
-Connect’te sürümü incelemeden önce: Türkçe ekran görüntüleri (6,7 inç iPhone), açıklama, yaş sınırı, destek URL’si ve inceleme için bir salon test hesabı. Müşteri tarafı web’dedir; inceleme notuna örnek randevu bağlantısını yazın.
+Connect’te sürümü incelemeden önce: Türkçe ekran görüntüleri (6,7 inç iPhone), açıklama, yaş sınırı, destek URL’si ve inceleme için bir salon test hesabı ile bir müşteri test hesabı. İnceleme notuna örnek randevu bağlantısını yazın.
 
 ### Google Play
 
 1. [Google Play Console](https://play.google.com/console) hesabı açın (tek seferlik kayıt ücreti vardır).
 2. Uygulama oluşturun. Paket adı `com.berberimrandevu.app` olmalı ve `app.config.ts` ile aynı kalmalı.
 3. Play Console → **Setup → API access**. Bir Google Cloud hizmet hesabı oluşturup Play’e bağlayın. JSON anahtarını indirin ve `apps/mobile/google-play-service-account.json` olarak koyun. Bu dosya git’e girmez.
-4. İç teste almak için `eas.json` Android gönderimi `internal` kanalındadır. Herkese açmadan önce bu kanalda deneyin. Herkese açacağınız zaman `track` değerini `production` yapın.
+4. İç teste almak için `eas.json` Android gönderimi `internal` kanalındadır. İlk AAB’yi Play Console’a elle yükleyin; hizmet hesabı bundan sonra gönderebilir. Herkese açmadan önce iç kanalda deneyin. Herkese açacağınız zaman `track` değerini `production` yapın.
 5. Derleyin ve gönderin:
 
 ```bash
@@ -246,12 +247,13 @@ eas build -p android --profile production
 eas submit -p android --profile production
 ```
 
-6. Play, veri güvenliği formunu ister. Bildirin:
-   - Hesap: e-posta (salon sahibi)
-   - Müşteri randevusu: ad ve telefon numarası
-   - Veri silme: uygulama içinden hesap silme
+6. Play, veri güvenliği formunu ister. Ayrıntı `docs/store/tr.md` içindedir. Bildirin:
+   - Salon sahibi ve personel: e-posta
+   - Müşteri hesabı: ad, telefon ve telefondan üretilen giriş adresi
+   - Bildirim izni: Expo anahtarı
+   - Veri silme: uygulama içinden ve `/hesap-sil`
    - Reklam ve satış takibi yok
-7. Gizlilik politikası URL’si yine `/gizlilik` sayfanızdır.
+7. Gizlilik politikası `/gizlilik`, hesap silme `/hesap-sil`. Destek e-postası `atekeli07@gmail.com`.
 8. Mağaza listesi Türkçe olmalı: kısa açıklama, tam açıklama ve telefon ekran görüntüleri.
 
 İç testte sürüm göründükten sonra üretim kanalına yükseltmek Play Console’dan yapılır. `releaseStatus` şimdi `completed`; böylece iç test sürümü indirilebilir olur.

@@ -60,7 +60,7 @@ export default function PanelLayout() {
     return (
       <View style={[styles.root, styles.closed, { paddingTop: insets.top }]}>
         <ThemeSwitch />
-        <Text style={styles.closedTitle}>Aboneliğiniz aktif değil, web panelinden yenileyin</Text>
+        <Text style={styles.closedTitle}>Bu salonun randevu hizmeti şu anda kapalı. Ayrıntı için destek ile iletişime geçin.</Text>
         <ActionButton
           label="Çıkış yap"
           tone="ghost"

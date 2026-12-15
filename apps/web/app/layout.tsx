@@ -15,7 +15,7 @@ const cormorant = Cormorant_Garamond({
 });
 
 const description =
-  "Berberimrandevu, erkek kuaförü ve berber salonları için randevu sayfasıdır. Müşteri hesap açmadan gün ve saat seçer.";
+  "Berberimrandevu, erkek kuaförü ve berber salonları için randevu sayfasıdır. Müşteri salon koduyla hesap açar.";
 
 function siteUrl(): URL | undefined {
   const value = process.env.NEXT_PUBLIC_SITE_URL?.trim();

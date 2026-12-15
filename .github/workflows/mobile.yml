@@ -82,11 +82,33 @@ jobs:
           put EXPO_PUBLIC_SUPABASE_URL "$EXPO_PUBLIC_SUPABASE_URL" plaintext
           put EXPO_PUBLIC_SUPABASE_ANON_KEY "$EXPO_PUBLIC_SUPABASE_ANON_KEY" sensitive
           put EXPO_PUBLIC_SITE_URL "$EXPO_PUBLIC_SITE_URL" plaintext
+      - name: Gönderim sırları
+        if: github.event_name == 'push' || github.event.inputs.submit == 'true'
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in ASC_API_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID ASC_APP_ID GOOGLE_PLAY_SERVICE_ACCOUNT_JSON; do
+            if [ -z "${!name}" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "Gönderim için eksik GitHub secret:$missing"
+            echo "Eksik secret varken iş akışı başarılı sayılmaz. Derleme başlatılmadı."
+            exit 1
+          fi
       - name: Derle
         working-directory: apps/mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+          EXPO_APPLE_TEAM_ID: BT9A8QP734
         run: |
           set -euo pipefail
           if [ -z "${EAS_PROJECT_ID}" ]; then
@@ -99,36 +121,78 @@ jobs:
           else
             eas build --platform all --profile production --non-interactive --no-wait
           fi
+      # İlk Android paketini Play Console'a elle yüklemek gerekir.
+      # Hizmet hesabı, uygulama oluşup ilk AAB elle yüklendikten sonra internal kanala gönderebilir.
+      # Secret eksikse, anahtar PEM değilse veya mağaza gönderimi reddederse bu adım başarılı sayılmaz.
       - name: Mağazaya gönder
         if: github.event_name == 'push' || github.event.inputs.submit == 'true'
         working-directory: apps/mobile
         env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          EXPO_APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.EXPO_APPLE_APP_SPECIFIC_PASSWORD }}
+          EXPO_APPLE_TEAM_ID: BT9A8QP734
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           PLAY_TRACK: ${{ github.event.inputs.track || 'internal' }}
         run: |
           set -euo pipefail
           missing=""
-          for name in APPLE_ID ASC_APP_ID APPLE_TEAM_ID EXPO_APPLE_APP_SPECIFIC_PASSWORD GOOGLE_PLAY_SERVICE_ACCOUNT_JSON; do
+          for name in ASC_API_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID ASC_APP_ID GOOGLE_PLAY_SERVICE_ACCOUNT_JSON; do
             if [ -z "${!name}" ]; then
               missing="$missing $name"
             fi
           done
           if [ -n "$missing" ]; then
-            echo "Gönderim için eksik secret:$missing"
+            echo "Gönderim için eksik GitHub secret:$missing"
+            echo "Eksik secret varken iş akışı başarılı sayılmaz."
             exit 1
           fi
           node <<'JS'
           const fs = require("fs");
           const eas = JSON.parse(fs.readFileSync("eas.json", "utf8"));
-          eas.submit.production.ios.appleId = process.env.APPLE_ID;
-          eas.submit.production.ios.ascAppId = process.env.ASC_APP_ID;
-          eas.submit.production.ios.appleTeamId = process.env.APPLE_TEAM_ID;
+          const ios = eas.submit.production.ios;
+          delete ios.appleId;
+          ios.ascApiKeyPath = "./asc-api-key.p8";
+          ios.ascApiKeyId = process.env.ASC_KEY_ID;
+          ios.ascApiKeyIssuerId = process.env.ASC_ISSUER_ID;
+          ios.appleTeamId = "BT9A8QP734";
+          ios.ascAppId = process.env.ASC_APP_ID;
+          if (ios.appleTeamId !== "BT9A8QP734") {
+            console.error("Apple Team ID yazılamadı.");
+            process.exit(1);
+          }
+          if (!/^[0-9]+$/.test(ios.ascAppId)) {
+            console.error("ASC_APP_ID yalnızca rakam olmalı. eas.json içindeki TODO_ASC_APP_ID yerinde duruyor.");
+            process.exit(1);
+          }
+          if (!ios.ascApiKeyId || ios.ascApiKeyId.includes("TODO") || ios.ascApiKeyId.startsWith("$")) {
+            console.error("ASC_KEY_ID boş veya yer tutucu.");
+            process.exit(1);
+          }
+          if (!ios.ascApiKeyIssuerId || ios.ascApiKeyIssuerId.includes("TODO") || ios.ascApiKeyIssuerId.startsWith("$")) {
+            console.error("ASC_ISSUER_ID boş veya yer tutucu.");
+            process.exit(1);
+          }
+          const p8 = process.env.ASC_API_KEY_P8;
+          if (!p8.includes("PRIVATE KEY")) {
+            console.error("ASC_API_KEY_P8, App Store Connect .p8 dosyasının PEM içeriği olmalı.");
+            process.exit(1);
+          }
+          let play;
+          try {
+            play = JSON.parse(process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
+          } catch {
+            console.error("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON geçerli JSON değil.");
+            process.exit(1);
+          }
+          if (play.type !== "service_account" || !play.client_email) {
+            console.error("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON bir Google hizmet hesabı anahtarı olmalı.");
+            process.exit(1);
+          }
           eas.submit.production.android.track = process.env.PLAY_TRACK || "internal";
           fs.writeFileSync("eas.json", JSON.stringify(eas, null, 2) + "\n");
+          fs.writeFileSync("asc-api-key.p8", p8.endsWith("\n") ? p8 : `${p8}\n`);
           fs.writeFileSync("google-play-service-account.json", process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON);
           JS
           eas submit --platform all --profile production --latest --non-interactive

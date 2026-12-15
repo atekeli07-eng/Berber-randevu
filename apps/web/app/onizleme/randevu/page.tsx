@@ -71,6 +71,7 @@ function PreviewBooking() {
       <footer className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-4 text-xs text-muted">
         <span className="font-serif text-sm text-ink">Berberimrandevu</span>
         <Link href="/gizlilik">Gizlilik</Link>
+        <Link href="/hesap-sil">Hesap silme</Link>
         <Link href="/kvkk">KVKK</Link>
         <Link href="/kosullar">Koşullar</Link>
       </footer>

@@ -8,7 +8,7 @@ import { operator } from "@/lib/operator";
 
 const title = "Berberimrandevu | Berber salonları için online randevu";
 const description =
-  "Erkek kuaförü ve berber salonları için randevu sayfası. Müşteri hesap açmadan gün ve saat seçer. 30 gün ücretsiz deneyin, kart gerekmez.";
+  "Erkek kuaförü ve berber salonları için randevu sayfası. Müşteri salon koduyla hesap açar. 30 gün ücretsiz deneyin, kart gerekmez.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -58,11 +58,11 @@ const steps = [
 const questions = [
   {
     q: "KVKK tarafı nasıl?",
-    a: "Müşteri randevu alırken aydınlatma metnini onaylar. Salon sahibi, bir telefona ait kayıtları panelden silebilir. Metin /kvkk adresindedir.",
+    a: "Müşteri hesap açarken ve randevu yazarken aydınlatma metnini görür. Hesabını uygulamadan silebilir. Salon sahibi, bir telefona ait kaydı panelden anonimleştirebilir. Metinler /gizlilik, /kvkk ve /hesap-sil adreslerindedir.",
   },
   {
     q: "Veriler nerede durur?",
-    a: "Hesap şifresi düz metin saklanmaz. Bağlantı HTTPS üzerinden gider. Randevu kaydını salon sahibi ve o randevunun personeli görür.",
+    a: "Veriler Supabase üzerinde, Avrupa Birliği’nde (İrlanda) tutulur. Site Vercel’dedir. Şifre düz metin saklanmaz. Hatırlatma, izin veren müşteriye uygulama bildirimi olarak gider.",
   },
   {
     q: "Nasıl iptal ederim?",

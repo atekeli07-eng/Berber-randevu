@@ -11,8 +11,9 @@ Metinleri App Store Connect ve Google Play Console’a olduğu gibi yapıştır�
 | Birincil dil | Türkçe |
 | Kategori | İş (Business). İkincil, varsa Yaşam tarzı. |
 | Destek URL | `https://ALANADINIZ/gizlilik` |
-| Destek e-postası | `NEXT_PUBLIC_CONTACT_EMAIL` ile aynı adres |
+| Destek e-postası | `atekeli07@gmail.com` |
 | Gizlilik politikası | `https://ALANADINIZ/gizlilik` |
+| Hesap silme | `https://ALANADINIZ/hesap-sil` |
 | Kullanım koşulları | `https://ALANADINIZ/kosullar` |
 | KVKK | `https://ALANADINIZ/kvkk` |
 | Pazarlama adresi | Web sitesinin kök adresi |
@@ -27,7 +28,7 @@ Anahtar kelimeler, 100 karakter sınırı, virgülle, boşluksuz:
 
 Tanıtım metni:
 
-Berberimrandevu, salon sahibinin cebindeki randevu defteridir. Müşteri hesap açmaz; web bağlantısından gün ve saat seçer. Siz günü, ekibi ve hizmeti telefondan görürsünüz.
+Berberimrandevu, salon sahibinin cebindeki randevu defteridir. Müşteri salon koduyla hesap açar ve randevusunu görür. İsteyen, web bağlantısından da saat seçer.
 
 Açıklama:
 
@@ -42,9 +43,9 @@ Salon sahibi uygulamadan:
 - Salon adı, adres, telefon, logo ve kapak görselini günceller
 - Hesabını ve salonu siler
 
-Müşteri bu uygulamayı kullanmaz. Randevusunu salonun web bağlantısından alır: hizmet, berber, gün ve saat seçer, adını ve telefonunu bırakır. Aynı saate iki kişi yazılmaz.
+Müşteri uygulamada salon koduyla hesap açar: ad, telefon ve şifre. Randevusunu görür, iptal süresi içinde iptal eder ve isteğe bağlı olarak takvime ekler. Web bağlantısından hesap açmadan da randevu yazılabilir. Aynı saate iki kişi yazılmaz.
 
-Personel hesabı yalnızca kendi randevularını görür. Bu sürümde SMS, WhatsApp veya e-posta bildirimi gitmez.
+Personel hesabı yalnızca kendi randevularını görür. Hatırlatma, izin veren müşteriye uygulama bildirimi olarak gider. SMS, WhatsApp veya e-posta gitmez.
 
 Yaş sınırı: 4+. Çocuklara yönelik değildir. Şiddet, cinsellik, kumar, korku, küfür veya kısıtlanmamış web tarayıcısı yoktur.
 
@@ -54,16 +55,17 @@ Takip yok. Reklam yok. Veriler üçüncü tarafa satılmaz. Supabase, uygulamay�
 
 | Veri | Kimden | Bağlı mı | Amaç | İzleme |
 | --- | --- | --- | --- | --- |
-| İsim | Müşteri randevusu (ad soyad). Salon sahibi ve personelin görünen adı. | Evet, kullanıcının kaydıyla | Uygulama işlevi | Hayır |
-| Telefon numarası | Müşteri randevusu | Evet | Uygulama işlevi | Hayır |
-| E-posta adresi | Salon sahibi hesabı ve personel daveti | Evet | Uygulama işlevi, hesap yönetimi | Hayır |
+| İsim | Müşteri hesabı ve randevusu. Salon sahibi ve personelin görünen adı. | Evet, kullanıcının kaydıyla | Uygulama işlevi | Hayır |
+| Telefon numarası | Müşteri hesabı ve randevusu | Evet | Uygulama işlevi | Hayır |
+| E-posta adresi | Salon sahibi ve personel. Müşteride, telefondan üretilen ve ekranda gösterilmeyen giriş adresi. | Evet | Uygulama işlevi, hesap yönetimi | Hayır |
 | Fotoğraflar | Salon sahibi logo veya kapak seçerse | Evet | Uygulama işlevi | Hayır |
+| Cihaz kimliği | İzin veren müşterinin Expo bildirim anahtarı | Evet | Uygulama işlevi | Hayır |
 
 Sorularda Hayır denenler: konum, sağlık, finansal bilgi, ödeme, kişiler rehberi, tarama geçmişi, arama geçmişi, kullanıcı kimliği dışında reklam kimliği, satın alma geçmişi, hassas bilgi, ses, müşteri desteği sohbeti, ürün etkileşimi, çökme verisi, performans verisi, tanılama.
 
-Fotoğraf izni yalnızca logo ve kapak içindir. Konum izni istenmez. Harita alanı, salon sahibinin yapıştırdığı bir bağlantıdır.
+Fotoğraf izni yalnızca logo ve kapak içindir. Kamera ve mikrofon kullanılmaz. Takvim izni, seçilen randevuyu cihazın takvimine yazmak içindir; takvim içeriği sunucuya gitmez. Konum izni istenmez. Harita alanı, salon sahibinin yapıştırdığı bir bağlantıdır.
 
-Hesap silme: Ayarlar → Hesabı ve salonu sil. Müşteri kaydı, salon panelinden telefon numarasıyla anonimleştirilir.
+Hesap silme: müşteri Hesap → Hesabımı sil. Salon sahibi Ayarlar → Hesabı ve salonu sil. Herkese açık adres `https://ALANADINIZ/hesap-sil`. Salon paneli, bir telefona ait randevu kaydını o salon için anonimleştirir.
 
 ### Yaş derecelendirme soruları
 
@@ -85,7 +87,7 @@ Hesap silme: Ayarlar → Hesabı ve salonu sil. Müşteri kaydı, salon panelind
 
 ## Google Play
 
-Kısa açıklama, 80 karakter: **Berber salonu için randevu defteri. Müşteri hesap açmadan gün ve saat seçer.** (76)
+Kısa açıklama, 80 karakter: **Berber salonu için randevu defteri. Müşteri koduyla hesap açar.** (63)
 
 Tam açıklama, Apple açıklamasıyla aynı metni kullanın.
 
@@ -102,11 +104,12 @@ Kullanıcı silme isteyebilir mi: Evet. Uygulama içinden hesap silinir.
 
 | Veri türü | Zorunlu mu | Amaç |
 | --- | --- | --- |
-| Ad | Randevu için zorunlu | Uygulama işlevi |
-| E-posta | Salon ve personel hesabı için zorunlu | Hesap yönetimi, uygulama işlevi |
-| Telefon numarası | Müşteri randevusu için zorunlu. Elle girilen randevuda boş kalabilir. | Uygulama işlevi |
+| Ad | Müşteri hesabı ve randevu için zorunlu | Uygulama işlevi |
+| E-posta | Salon, personel ve müşteri girişi için zorunlu | Hesap yönetimi, uygulama işlevi |
+| Telefon numarası | Müşteri hesabı için zorunlu. Elle girilen randevuda boş kalabilir. | Uygulama işlevi |
 | Fotoğraflar | İsteğe bağlı | Uygulama işlevi |
+| Cihaz kimliği veya diğer kimlik | Bildirim izni veren müşteride Expo anahtarı | Uygulama işlevi |
 
-Toplanmayanlar: konum, finansal bilgi, reklam kimliği, uygulama etkinliği, uygulama içi arama, web tarama, ses, dosya, takvim, kişiler, sağlık, mesaj, çökme günlüğü, tanılama.
+Toplanmayanlar: konum, finansal bilgi, reklam kimliği, uygulama etkinliği, uygulama içi arama, web tarama, ses, dosya, kişiler, sağlık, mesaj, çökme günlüğü, tanılama. Takvim izni vardır; etkinlikler cihazdan dışarı gönderilmez.
 
 Reklam veya pazarlama için kullanılmaz. Analitik SDK yoktur.

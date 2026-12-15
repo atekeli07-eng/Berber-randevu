@@ -11,8 +11,9 @@ Paste these into App Store Connect and Google Play Console. Replace the brackete
 | Primary language | Turkish. Add English as a second localization with this file. |
 | Category | Business. Secondary, if asked: Lifestyle. |
 | Support URL | `https://YOURDOMAIN/gizlilik` |
-| Support email | The same address as `NEXT_PUBLIC_CONTACT_EMAIL` |
+| Support email | `atekeli07@gmail.com` |
 | Privacy policy | `https://YOURDOMAIN/gizlilik` |
+| Account deletion | `https://YOURDOMAIN/hesap-sil` |
 | Terms | `https://YOURDOMAIN/kosullar` |
 | KVKK notice | `https://YOURDOMAIN/kvkk` |
 
@@ -26,7 +27,7 @@ Keywords, within 100 characters, no spaces:
 
 Promotional text:
 
-Berberimrandevu is the appointment book in a barber’s pocket. Customers do not create an account; they pick a day and time from the shop’s web link. You see the day, the team, and the service on your phone.
+Berberimrandevu is the appointment book in a barber’s pocket. Customers open an account with the shop code and see their appointments. A web link can still book without an account.
 
 Description:
 
@@ -41,9 +42,9 @@ The shop owner can:
 - Update the shop name, address, phone, logo, and cover
 - Delete the account and the shop
 
-Customers do not use this app. They book on the shop’s web link: service, barber, day, and time, then name and phone. Two people cannot take the same slot.
+Customers open an account in the app with the shop code: name, phone, and password. They see their appointments, cancel inside the cutoff, and can add a visit to the device calendar. A web link can still book without an account. Two people cannot take the same slot.
 
-A staff account sees only that barber’s appointments. This version does not send SMS, WhatsApp, or email.
+A staff account sees only that barber’s appointments. Reminders go as an app notification when the customer allows it. The app does not send SMS, WhatsApp, or email.
 
 Age rating: 4+. Not made for children. No violence, sexual content, gambling, horror, profanity, or unrestricted web browser.
 
@@ -53,16 +54,17 @@ No tracking. No ads. Data is not sold. Supabase is the infrastructure that runs 
 
 | Data | Who | Linked | Purpose | Tracking |
 | --- | --- | --- | --- | --- |
-| Name | Customer booking. Also the salon owner’s and staff display name. | Yes | App functionality | No |
-| Phone number | Customer booking | Yes | App functionality | No |
-| Email address | Salon owner account and staff invite | Yes | App functionality, account management | No |
+| Name | Customer account and booking. Also the salon owner’s and staff display name. | Yes | App functionality | No |
+| Phone number | Customer account and booking | Yes | App functionality | No |
+| Email address | Salon owner and staff. Customers get a login address derived from the phone; it is not shown on screen. | Yes | App functionality, account management | No |
 | Photos | Only if the owner picks a logo or cover | Yes | App functionality | No |
+| Device ID | Expo push token, only if the customer allows notifications | Yes | App functionality | No |
 
 Answer No for: location, health, financial info, payment info, contacts, browsing history, search history, advertising identifier, purchase history, sensitive info, audio, customer-support chat, product interaction, crash data, performance data, diagnostics.
 
-The photo library permission is only for the shop logo and cover. The app does not request location. A map field is a link the owner pastes.
+The photo library permission is only for the shop logo and cover. The app does not use the camera or microphone. Calendar permission only adds the chosen appointment on the device; existing events are not uploaded. The app does not request location. A map field is a link the owner pastes.
 
-Account deletion: Settings → Delete account and shop. Customer rows can be anonymized from the salon panel by phone number.
+Account deletion: customer goes to Account → Delete my account. The owner goes to Settings → Delete account and shop. Public page: `https://YOURDOMAIN/hesap-sil`. The salon panel can anonymize one phone number’s bookings for that shop.
 
 ### Age rating answers
 
@@ -84,7 +86,7 @@ Account deletion: Settings → Delete account and shop. Customer rows can be ano
 
 ## Google Play
 
-Short description, 80 characters maximum: **Appointment book for barber shops. Customers pick a time without an account.** (76)
+Short description, 80 characters maximum: **Appointment book for barber shops. Customers open an account with a code.** (73)
 
 Use the description above as the full description.
 
@@ -101,11 +103,12 @@ Can users request deletion: Yes. Account deletion is inside the app.
 
 | Data type | Required | Purpose |
 | --- | --- | --- |
-| Name | Required for a booking | App functionality |
-| Email | Required for a salon or staff account | Account management, app functionality |
-| Phone number | Required for a customer booking. Optional on a manual booking. | App functionality |
+| Name | Required for a customer account and a booking | App functionality |
+| Email | Required for salon, staff, and customer login | Account management, app functionality |
+| Phone number | Required for a customer account. Optional on a manual booking. | App functionality |
 | Photos | Optional | App functionality |
+| Device or other ID | Expo push token when the customer allows notifications | App functionality |
 
-Not collected: location, financial info, advertising ID, app activity, in-app search, web browsing, audio, files, calendar, contacts, health, messages, crash logs, diagnostics.
+Not collected: location, financial info, advertising ID, app activity, in-app search, web browsing, audio, files, contacts, health, messages, crash logs, diagnostics. The calendar permission exists; events are not sent off the device.
 
 Not used for advertising or marketing. There is no analytics SDK.
