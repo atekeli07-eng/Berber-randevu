@@ -55,20 +55,23 @@ async function Resolved({ code }: { code: string }) {
       </div>
       <h1 className="mt-4 text-2xl font-semibold text-metal">{salon.name}</h1>
       {salon.description ? <p className="mt-1 text-xs tracking-[0.18em] text-muted">{salon.description.toLocaleUpperCase("tr")}</p> : null}
-      <p className="mt-6 text-sm text-muted">Uygulamada kullanılacak kod</p>
+      <p className="mt-6 text-sm text-muted">Salon kodu</p>
       <p className="mt-1 font-mono text-3xl tracking-[0.28em] text-ink">{salon.referral_code}</p>
-      <a
-        href={referralAppUrl(salon.referral_code)}
+      <Link
+        href={`/musteri/kayit?kod=${salon.referral_code}`}
         className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-metal text-sm font-semibold text-on-gold"
       >
+        Hesap aç ve randevuya geç
+      </Link>
+      <Link href={`/musteri/giris?kod=${salon.referral_code}`} className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-full border border-line text-sm font-semibold">
+        Hesabım var
+      </Link>
+      <Link href={`/s/${salon.slug}`} className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-full border border-line text-sm font-semibold">
+        Hesapsız randevu al
+      </Link>
+      <a href={referralAppUrl(salon.referral_code)} className="mt-3 inline-block text-sm font-semibold text-metal">
         Uygulamada aç
       </a>
-      <Link href={`/s/${salon.slug}`} className="mt-3 inline-flex h-12 w-full items-center justify-center rounded-full border border-line text-sm font-semibold">
-        Web’den randevu al
-      </Link>
-      <p className="mt-4 text-xs leading-5 text-muted">
-        Uygulama yüklüyse kod kendiliğinden dolar. Değilse kodu kayıt ekranına yazın.
-      </p>
     </section>
   );
 }
