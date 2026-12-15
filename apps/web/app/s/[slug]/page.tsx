@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { PublicBooking } from "@/components/public-booking";
 import { ThemeBar } from "@/components/theme-toggle";
 import { loadPublicCatalog } from "@/lib/catalog";
+import { loadBookingAccount } from "@/lib/customer-session";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
   if (!catalog) notFound();
 
   const logoUrl = resolveSalonImage(process.env.NEXT_PUBLIC_SUPABASE_URL, catalog.salon.logo_path, catalog.salon.updated_at);
+  const account = await loadBookingAccount(catalog.salon.id, catalog.salon.slug);
   const accepting = salonAcceptsBookings({
     trialEndsAt: catalog.salon.trial_ends_at,
     paidUntil: catalog.salon.paid_until,
@@ -47,6 +49,7 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
         catalog={catalog}
         logoUrl={logoUrl}
         closed={!accepting}
+        account={account}
         turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? null}
       />
       <footer className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-4 text-xs text-muted">

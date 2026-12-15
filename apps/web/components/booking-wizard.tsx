@@ -74,6 +74,7 @@ export function BookingWizard({
   closed = false,
   logoUrl = null,
   turnstileSiteKey = null,
+  account = null,
 }: {
   salon: Salon;
   services: Service[];
@@ -94,6 +95,8 @@ export function BookingWizard({
   closed?: boolean;
   logoUrl?: string | null;
   turnstileSiteKey?: string | null;
+  /** Giriş yapmış müşteri. Ad ve telefon dolar; randevular hesaptan gelir. */
+  account?: { name: string; phone: string; appointments: DeviceAppointment[] } | null;
 }) {
   const [now] = useState(() => new Date());
   const [step, setStep] = useState(0);
@@ -118,14 +121,25 @@ export function BookingWizard({
   const barber = staff.find((item) => item.id === staffId) ?? null;
   const anyStaff = staffId === ANY_STAFF;
 
+  const accountRef = useRef(account);
+  accountRef.current = account;
   useEffect(() => {
-    const profile = readDeviceCustomer();
-    if (profile) {
-      setName(profile.name);
-      setPhone(profile.phone);
+    const current = accountRef.current;
+    if (current?.name) {
+      setName(current.name);
+      setPhone(current.phone);
+    } else {
+      const profile = readDeviceCustomer();
+      if (profile) {
+        setName(profile.name);
+        setPhone(profile.phone);
+      }
     }
-    setAppointments(readDeviceAppointments());
-  }, []);
+    const local = readDeviceAppointments();
+    const remote = current?.appointments ?? [];
+    const seen = new Set(remote.map((item) => item.id));
+    setAppointments([...remote, ...local.filter((item) => !seen.has(item.id))]);
+  }, [account?.name, account?.phone]);
 
   useEffect(() => {
     const read = () => {
@@ -289,6 +303,15 @@ export function BookingWizard({
         </button>
         <div className="flex items-center gap-2">
           <ThemeIconButton />
+          {account ? (
+            <Link href="/musteri" className="rounded-full border border-line bg-card px-3 py-2 text-sm font-medium">
+              Hesabım
+            </Link>
+          ) : (
+            <Link href="/musteri/giris" className="rounded-full px-2 py-2 text-sm text-muted">
+              Giriş
+            </Link>
+          )}
           <Link
             href="/giris"
             className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-sm font-medium"
@@ -349,6 +372,7 @@ export function BookingWizard({
           result={result}
           timeZone={salon.timezone}
           preview={preview}
+          signedIn={Boolean(account)}
           onMine={() => setView("mine")}
         />
       ) : closed || services.length === 0 || staff.length === 0 ? (
@@ -691,11 +715,13 @@ function SuccessCard({
   result,
   timeZone,
   preview,
+  signedIn,
   onMine,
 }: {
   result: BookAppointmentResult;
   timeZone: string;
   preview: boolean;
+  signedIn: boolean;
   onMine: () => void;
 }) {
   return (
@@ -714,7 +740,7 @@ function SuccessCard({
       </dl>
       <p className="mt-5 text-sm leading-6 text-muted">
         Randevu bu cihazdaki Randevularım listesine eklendi
-        {preview ? ". Örnek kayıttır, salona iletilmedi." : " ve salon paneline düştü."}
+        {preview ? ". Örnek kayıttır, salona iletilmedi." : signedIn ? " ve hesabınıza işlendi. Uygulamada da görünür." : " ve salon paneline düştü."}
       </p>
       <button
         type="button"

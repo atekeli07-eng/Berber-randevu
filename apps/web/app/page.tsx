@@ -32,12 +32,12 @@ const benefits = [
     text: "Ustanın takvimi ayrı, kalfanın takvimi ayrı. Çalışma saati, öğle arası ve izin günü kişiye yazılır. Aynı saate iki kişi düşmez.",
   },
   {
-    title: "Müşteri üye olmaz",
-    text: "Hizmet, berber, gün ve saat. Sonra ad ve telefon. Uygulama indirme, şifre ve hesap yok.",
+    title: "Kodla ya da hesapsız",
+    text: "Müşteri salon koduyla uygulamada veya web’de hesap açar. İsteyen, salonun bağlantısından hesap açmadan da hizmet, berber ve saat seçer.",
   },
   {
     title: "Telefonunuzda salon paneli",
-    text: "iOS ve Android uygulaması salon sahibi içindir. Bugünün listesi, elle randevu ve kapatılan saat orada durur.",
+    text: "Aynı uygulama müşteri ve salon sahibi içindir. Müşteri salon koduyla randevu alır; siz günü, elle randevuyu ve kapatılan saati görürsünüz.",
   },
   {
     title: "Boş saat görünür",
@@ -74,7 +74,7 @@ const questions = [
   },
   {
     q: "Müşteri uygulama indirecek mi?",
-    a: "Hayır. Müşteri web linkini açar. Telefon uygulaması salon sahibi ve personel içindir.",
+    a: "İsterse. Salon koduyla uygulamada veya web’de hesap açar. Hesap açmadan salonun bağlantısından da randevu yazabilir.",
   },
 ];
 

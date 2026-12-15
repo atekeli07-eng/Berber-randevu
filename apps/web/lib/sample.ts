@@ -50,6 +50,7 @@ export function sampleSalon(now = new Date()): {
     paid_until: null,
     suspended: false,
     payment_code: "ORNEK01",
+    referral_code: "K7NP3Q",
     created_at: stamp,
     updated_at: stamp,
   };
