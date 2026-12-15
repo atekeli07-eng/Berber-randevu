@@ -2,6 +2,7 @@ import { resolveSalonImage, salonAcceptsBookings } from "@berber/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BookingCredit } from "@/components/brand-logo";
 import { PublicBooking } from "@/components/public-booking";
 import { SalonBanner } from "@/components/salon-banner";
 import { ThemeBar } from "@/components/theme-toggle";
@@ -50,7 +51,7 @@ export default async function BookingPage({ params }: { params: Promise<{ slug: 
         </p>
       )}
       <footer className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-4 text-xs text-muted">
-        <span className="font-serif text-sm text-ink">Berberimrandevu</span>
+        <BookingCredit />
         <Link href="/gizlilik">Gizlilik</Link>
         <Link href="/kvkk">KVKK</Link>
         <Link href="/kosullar">Koşullar</Link>

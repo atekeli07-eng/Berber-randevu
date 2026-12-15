@@ -155,7 +155,7 @@ export default function SettingsScreen() {
   const logoUrl = salon ? resolveSalonImage(process.env.EXPO_PUBLIC_SUPABASE_URL, salon.logo_path, salon.updated_at) : null;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
+    <SafeAreaView style={styles.safe} edges={[]}>
       <ScrollView contentContainerStyle={styles.content}>
         <ThemeSwitch />
         <ScreenTitle title="Ayarlar" kicker={role === "staff" ? "PERSONEL" : (salon?.city ?? "SALON")} />

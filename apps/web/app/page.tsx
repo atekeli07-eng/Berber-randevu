@@ -1,6 +1,7 @@
 import { formatTry } from "@berber/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { PublicHeader } from "@/components/public-header";
 import { SiteFooter } from "@/components/site-footer";
 import { loadPublicPlan } from "@/lib/billing";
@@ -104,6 +105,9 @@ export default async function HomePage() {
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-4 lg:grid-cols-[1.05fr_0.95fr] lg:pb-24">
           <div>
+            <div className="mb-6 md:hidden">
+              <BrandLogo variant="lockup" className="w-full max-w-sm" eager />
+            </div>
             <p className="text-xs font-semibold tracking-[0.22em] text-gold">BERBER VE ERKEK KUAFÖRÜ</p>
             <h1 className="mt-3 font-serif text-5xl leading-[1.02] md:text-6xl lg:text-7xl">
               Telefon çalmadan koltuk dolsun.

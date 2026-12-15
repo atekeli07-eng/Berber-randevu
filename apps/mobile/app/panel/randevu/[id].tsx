@@ -50,7 +50,7 @@ export default function AppointmentDetail() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
+    <SafeAreaView style={styles.safe} edges={[]}>
       <ScrollView contentContainerStyle={styles.content}>
         <ThemeSwitch />
         <ScreenTitle title={item?.customerName ?? "Randevu"} kicker="DETAY" />
