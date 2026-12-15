@@ -36,7 +36,7 @@ export function sampleSalon(now = new Date()): {
     address: "Turnacıbaşı Sokak 14",
     district: "Beyoğlu",
     city: "İstanbul",
-    description: "Karaköy’de saç ve sakal. Randevulu çalışır.",
+    description: "Erkek kuaförü",
     maps_url: "https://maps.app.goo.gl/ornek",
     instagram: "sakalmakas",
     hours_summary: "Salı–cumartesi 10:00–20:00, pazar kapalı",
@@ -59,8 +59,8 @@ export function sampleSalon(now = new Date()): {
     service("svc-ikisi", "Saç ve sakal", 50, 50000, 2, stamp),
   ];
   const staff: Staff[] = [
-    person("st-emre", "Emre Usta", "Usta", stamp),
-    person("st-kerem", "Kerem", "Kalfa", stamp),
+    person("st-emre", "Emre Usta", "Kurucu & Usta Berber", stamp),
+    person("st-kerem", "Kerem", "Berber", stamp),
   ];
   const workingHours: WorkingHour[] = [];
   for (const member of staff) {

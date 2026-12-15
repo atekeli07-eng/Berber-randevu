@@ -4,6 +4,12 @@ export const DEFAULT_TIME_ZONE = "Europe/Istanbul";
 /** Müsait saatler bu adımla üretilir. Veritabanı doğrulaması da aynı kuralı kullanır. */
 export const SLOT_STEP_MINUTES = 15;
 
+/**
+ * Müşteri randevu sayfasının saat ızgarası. 15 dakikanın katıdır;
+ * dolu saatler de bu ızgarada gösterilir, yalnızca seçilemez.
+ */
+export const CUSTOMER_SLOT_STEP_MINUTES = 30;
+
 /** Müşteri, şu andan en az bu kadar dakika sonrasına randevu alabilir. */
 export const MIN_LEAD_MINUTES = 15;
 

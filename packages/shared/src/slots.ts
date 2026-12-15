@@ -1,4 +1,5 @@
 import {
+  CUSTOMER_SLOT_STEP_MINUTES,
   MAX_DAYS_AHEAD,
   MIN_LEAD_MINUTES,
   SLOT_STEP_MINUTES,
@@ -86,4 +87,117 @@ export function getAvailableSlots(input: AvailableSlotsInput): TimeSlot[] {
 
   slots.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   return slots;
+}
+
+export type BookingStaffDay = {
+  staffId: string;
+  workingHours: WorkingInterval[];
+  dayOff: boolean;
+  busy: BusyRange[];
+};
+
+/** Müşteri ızgarasındaki bir başlangıç. `staffIds` boşsa saat görünür ama seçilemez. */
+export type BookingGridSlot = {
+  startsAt: Date;
+  endsAt: Date;
+  staffIds: string[];
+};
+
+function intervalsOn(date: string, hours: WorkingInterval[]): WorkingInterval[] {
+  const dow = weekdayIndex(date);
+  return hours
+    .filter(
+      (interval) =>
+        interval.dayOfWeek === dow &&
+        interval.endMinute > interval.startMinute &&
+        interval.startMinute >= 0 &&
+        interval.endMinute <= 24 * 60,
+    )
+    .sort((a, b) => a.startMinute - b.startMinute);
+}
+
+function inBookingWindow(date: string, timeZone: string, now: Date, maxDaysAhead: number): boolean {
+  const today = calendarDateInZone(now, timeZone);
+  const lastDay = addCalendarDays(today, maxDaysAhead);
+  return date >= today && date <= lastDay;
+}
+
+/**
+ * Takvimde gün seçilebilir mi?
+ * Geçmiş, ufuk dışı, izin ve çalışma saati olmayan günler kapalıdır.
+ * Tamamen dolu bir gün açıktır; müşteri kırmızı saatleri görür.
+ */
+export function isBookingDayOpen(input: {
+  date: string;
+  timeZone: string;
+  staff: Array<Pick<BookingStaffDay, "workingHours" | "dayOff">>;
+  now?: Date;
+  maxDaysAhead?: number;
+}): boolean {
+  const now = input.now ?? new Date();
+  const horizon = input.maxDaysAhead ?? MAX_DAYS_AHEAD;
+  if (!inBookingWindow(input.date, input.timeZone, now, horizon)) return false;
+  return input.staff.some((person) => !person.dayOff && intervalsOn(input.date, person.workingHours).length > 0);
+}
+
+/**
+ * Müşteri saat ızgarası. Varsayılan adım 30 dakikadır.
+ * Çalışma saatinin içine düşen her başlangıç listelenir; hizmet sığmıyor,
+ * geçmişte ya da doluysa `staffIds` boş kalır.
+ * Birden fazla personel verilirse saat, içlerinden biri müsaitse seçilebilir
+ * ("Farketmez"). `staffIds` müsait olanları verilen sırayla tutar.
+ */
+export function getBookingSlotGrid(input: {
+  date: string;
+  timeZone: string;
+  durationMinutes: number;
+  staff: BookingStaffDay[];
+  now?: Date;
+  stepMinutes?: number;
+  minLeadMinutes?: number;
+  maxDaysAhead?: number;
+}): BookingGridSlot[] {
+  const step = input.stepMinutes ?? CUSTOMER_SLOT_STEP_MINUTES;
+  if (step <= 0 || input.durationMinutes <= 0) {
+    throw new Error("Süre pozitif olmalı");
+  }
+  const now = input.now ?? new Date();
+  const horizon = input.maxDaysAhead ?? MAX_DAYS_AHEAD;
+  if (!inBookingWindow(input.date, input.timeZone, now, horizon)) return [];
+
+  const availableByStaff = new Map<string, Set<number>>();
+  const candidateMinutes = new Set<number>();
+
+  for (const person of input.staff) {
+    if (person.dayOff) continue;
+    for (const interval of intervalsOn(input.date, person.workingHours)) {
+      let minute = Math.ceil(interval.startMinute / step) * step;
+      while (minute < interval.endMinute) {
+        candidateMinutes.add(minute);
+        minute += step;
+      }
+    }
+    const open = getAvailableSlots({
+      date: input.date,
+      timeZone: input.timeZone,
+      durationMinutes: input.durationMinutes,
+      workingHours: person.workingHours,
+      dayOff: false,
+      busy: person.busy,
+      now,
+      stepMinutes: step,
+      minLeadMinutes: input.minLeadMinutes,
+      maxDaysAhead: horizon,
+    });
+    availableByStaff.set(person.staffId, new Set(open.map((slot) => slot.startsAt.getTime())));
+  }
+
+  return [...candidateMinutes].sort((a, b) => a - b).map((minute) => {
+    const startsAt = zonedDate(input.date, minute, input.timeZone);
+    const endsAt = zonedDate(input.date, minute + input.durationMinutes, input.timeZone);
+    const staffIds = input.staff
+      .map((person) => person.staffId)
+      .filter((id) => availableByStaff.get(id)?.has(startsAt.getTime()));
+    return { startsAt, endsAt, staffIds };
+  });
 }
