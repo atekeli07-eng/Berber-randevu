@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function ResetPage() {
   return (
     <div className="hero-wash min-h-screen">
-      <PublicHeader />
+      <PublicHeader mark="compact" />
       <main className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-8 lg:grid-cols-2">
         <AuthAside
           kicker="HESAP"

@@ -1,12 +1,14 @@
 import type { Operator } from "@/lib/operator";
 import Link from "next/link";
+import { BrandLogo } from "./brand-logo";
 
 export function SiteFooter({ operator }: { operator: Operator }) {
   return (
     <footer className="border-t border-on-dark/30 bg-bark text-on-dark">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <p className="font-serif text-2xl">Berberimrandevu</p>
+          <BrandLogo variant="lockup" className="w-full max-w-xs" />
+          <p className="mt-4 font-serif text-2xl">Berberimrandevu</p>
           <p className="mt-3 max-w-sm text-sm leading-6 text-on-dark/70">
             Erkek kuaförü ve berber salonları için randevu sayfası. Müşteri hesap açmaz; siz günü telefondan görürsünüz.
           </p>

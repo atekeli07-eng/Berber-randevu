@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
+import { BrandMark } from "@/src/brand";
 import { loadAccess } from "@/src/data";
 import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
@@ -51,6 +52,10 @@ export default function PanelLayout() {
   if (gate === "closed") {
     return (
       <View style={[styles.root, styles.closed, { paddingTop: insets.top }]}>
+        <View style={styles.brandRow}>
+          <BrandMark variant="emblem" width={62} />
+          <Text style={styles.brandName}>Berberimrandevu</Text>
+        </View>
         <ThemeSwitch />
         <Text style={styles.closedTitle}>Aboneliğiniz aktif değil, web panelinden yenileyin</Text>
         <ActionButton
@@ -68,6 +73,10 @@ export default function PanelLayout() {
 
   return (
     <View style={styles.root}>
+      <View style={[styles.brandBar, { paddingTop: insets.top + 10 }]}>
+        <BrandMark variant="emblem" width={62} />
+        <Text style={styles.brandName}>Berberimrandevu</Text>
+      </View>
       <View style={styles.content}>
         <Slot />
       </View>
@@ -88,6 +97,18 @@ function createStyles(colors: Palette) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.paper },
     content: { flex: 1 },
+    brandBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 16,
+      paddingBottom: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line,
+      backgroundColor: colors.paper,
+    },
+    brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+    brandName: { color: colors.ink, fontSize: 18, fontWeight: "700" },
     closed: { justifyContent: "center", padding: 28, gap: 16 },
     closedTitle: { fontSize: 22, fontWeight: "700", color: colors.ink, lineHeight: 30 },
     bar: {

@@ -1,8 +1,9 @@
 import { isValidEmail, translateAuthError } from "@berber/shared";
 import { Redirect, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BrandMark } from "@/src/brand";
 import { useAuth } from "@/src/auth";
 import { getSupabase } from "@/src/supabase";
 import { useColors } from "@/src/theme-context";
@@ -13,6 +14,8 @@ export default function LoginScreen() {
   const { session, configError } = useAuth();
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const { width } = useWindowDimensions();
+  const logoWidth = Math.min(360, width - 48);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -48,9 +51,10 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.body}>
-        <ThemeSwitch />
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <BrandMark variant="lockup" width={logoWidth} />
         <Text style={styles.brand}>Berberimrandevu</Text>
+        <ThemeSwitch />
         <ScreenTitle title="Panele gir" kicker="SALON SAHİBİ" />
         {configError ? <Text style={styles.error}>{configError}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -66,7 +70,7 @@ export default function LoginScreen() {
         <TextInput style={styles.input} secureTextEntry value={password} onChangeText={setPassword} />
         <ActionButton label={pending ? "Giriliyor…" : "Giriş yap"} onPress={submit} disabled={pending || Boolean(configError)} />
         <Text style={styles.hint}>Müşteriler bu uygulamayı kullanmaz. Randevuyu web bağlantısından alırlar.</Text>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

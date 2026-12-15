@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { BrandLogo } from "./brand-logo";
 import { ThemeToggle } from "./theme-toggle";
 import { cx } from "./ui";
 
@@ -47,10 +48,13 @@ export function PanelShell({
   }
 
   return (
-    <div className="min-h-screen md:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col bg-bark text-on-dark md:flex">
-        <div className="px-6 py-7">
-          <p className="font-serif text-lg leading-none">Berberimrandevu</p>
+    <div className="min-h-screen md:pl-72">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 flex-col bg-bark text-on-dark md:flex">
+        <div className="px-4 py-6">
+          <Link href="/" className="block">
+            <BrandLogo variant="lockup" className="w-full" />
+          </Link>
+          <p className="mt-4 font-serif text-lg leading-none">Berberimrandevu</p>
           <p className="mt-1 text-[11px] tracking-[0.18em] text-gold-bright">SALON PANELİ</p>
           {logoUrl ? <img src={logoUrl} alt="" className="mt-4 h-14 w-14 rounded-2xl object-cover" /> : null}
           <p className="mt-2 font-serif text-2xl leading-tight">{salon.name}</p>
@@ -79,7 +83,11 @@ export function PanelShell({
       </aside>
 
       <div className="mx-auto w-full max-w-5xl px-4 py-6 pb-28 md:px-8 md:pb-10">
-        <div className="mb-4 flex justify-end md:hidden">
+        <div className="mb-4 flex items-center justify-between gap-3 md:hidden">
+          <Link href="/" className="flex min-w-0 items-center gap-2">
+            <BrandLogo variant="emblem" className="h-10 w-14" />
+            <span className="truncate font-serif text-base">Berberimrandevu</span>
+          </Link>
           <ThemeToggle />
         </div>
         {children}
