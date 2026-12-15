@@ -1,7 +1,10 @@
 // Zamanlanmış hatırlatma. SMS yok. Konuk randevular customer_id taşımadığı için listeye girmez.
 // Çalıştırmak için: Authorization: Bearer <CRON_SECRET>
-// Gerekli sırlar: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET
+// ya da kasadaki send_reminders_cron_secret ile aynı bearer.
+// Gerekli sırlar: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. CRON_SECRET isteğe bağlı.
 // Expo push için ek gizli anahtar gerekmez; cihazın expo token'ı yeter.
+
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 
@@ -16,12 +19,24 @@ type DueRow = {
 };
 
 Deno.serve(async (request) => {
-  const secret = Deno.env.get("CRON_SECRET");
-  if (!secret || request.headers.get("Authorization") !== `Bearer ${secret}`) {
-    return new Response("Yetkisiz", { status: 401 });
-  }
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const header = request.headers.get("Authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
+  const cronSecret = Deno.env.get("CRON_SECRET");
+  let allowed = Boolean(cronSecret) && token === cronSecret;
+  if (!allowed && url && key && token) {
+    try {
+      const supabase = createClient(url, key, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data } = await supabase.rpc("check_cron_secret", { p_secret: token });
+      allowed = data === true;
+    } catch {
+      allowed = false;
+    }
+  }
+  if (!allowed) return new Response("Yetkisiz", { status: 401 });
   if (!url || !key) return new Response("Supabase sırları eksik", { status: 500 });
 
   const listed = await fetch(`${url}/rest/v1/rpc/list_due_reminders`, {
