@@ -343,7 +343,7 @@ export function BookingWizard({
             <span className="font-serif text-4xl text-metal">{salon.name.slice(0, 1)}</span>
           )}
         </div>
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-metal">{salon.name}</h1>
+        <h1 className="mt-5 font-serif text-4xl font-semibold tracking-tight text-metal">{salon.name}</h1>
         {subtitle ? (
           <p className={cx("mx-auto mt-1 max-w-xs text-muted", subtitle.short ? "text-[11px] font-medium tracking-[0.22em]" : "text-sm leading-5")}>
             {subtitle.text}
@@ -433,7 +433,7 @@ export function BookingWizard({
           </ol>
 
           <div className="mt-6 text-center">
-            <h2 className="text-2xl font-bold tracking-tight">{STEP_META[step]?.title}</h2>
+            <h2 className="font-serif text-4xl font-semibold tracking-tight">{STEP_META[step]?.title}</h2>
             <p className="mt-1 text-sm text-muted">
               {step === 3 && date
                 ? `${formatDateLine(date)} • ${anyStaff ? "Farketmez" : (barber?.name ?? "Berber")}`
@@ -528,7 +528,7 @@ export function BookingWizard({
                   today={calendarDateInZone(now, salon.timezone)}
                   selected={date}
                   weekStartsOn="sunday"
-                  titleClassName="text-lg font-bold"
+                  titleClassName="font-serif text-2xl font-semibold"
                   isAvailable={dayOpen}
                   onSelect={(next) => {
                     setDate(next);
@@ -693,7 +693,7 @@ function MyAppointments({
 }) {
   return (
     <section className="mt-6">
-      <h2 className="text-center text-2xl font-bold">Randevularım</h2>
+      <h2 className="text-center font-serif text-4xl font-semibold">Randevularım</h2>
       <p className="mt-1 text-center text-sm text-muted">Bu cihazda aldığınız randevular</p>
       {items.length === 0 ? (
         <p className="mt-6 rounded-3xl border border-line bg-card px-5 py-6 text-center text-sm text-muted">
@@ -756,7 +756,7 @@ function SuccessCard({
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-metal text-2xl text-on-gold">
         ✓
       </span>
-      <h2 className="mt-4 text-2xl font-bold">Randevunuz alındı</h2>
+      <h2 className="mt-4 font-serif text-4xl font-semibold">Randevunuz alındı</h2>
       <p className="mt-1 text-sm text-muted">{result.salon_name}</p>
       <dl className="mt-5 space-y-2 text-left text-sm">
         <Row label="Hizmet" value={result.service_name} />

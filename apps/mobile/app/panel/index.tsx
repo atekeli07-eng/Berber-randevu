@@ -23,6 +23,7 @@ import {
 } from "@/src/data";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
+import { headingFont } from "@/src/fonts";
 import { ScreenTitle, ThemeSwitch } from "@/src/ui";
 import type { DayOff, Salon, Staff, WorkingHour } from "@berber/shared";
 
@@ -191,7 +192,7 @@ function DayStrip({
   return (
     <View style={{ backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 6 }}>
       <Text style={{ color: colors.gold, fontSize: 12, fontWeight: "700", letterSpacing: 1.2 }}>GÜNÜN ÖZETİ</Text>
-      <Text style={{ color: colors.ink, fontSize: 28, fontWeight: "700" }}>{summary.bookedCount} randevu</Text>
+      <Text style={{ color: colors.ink, fontSize: 32, fontFamily: headingFont }}>{summary.bookedCount} randevu</Text>
       <Text style={{ color: colors.ink }}>
         {summary.next
           ? `Sıradaki: ${formatSlotTime(new Date(summary.next.startsAt), timeZone)} · ${summary.next.customerName} · ${summary.next.serviceName}`

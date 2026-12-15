@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { cancelMyAppointment, loadMyAppointments, type CustomerAppointment } from "@/src/customer";
+import { headingFont } from "@/src/fonts";
 import { useColors } from "@/src/theme-context";
 import { ActionButton } from "@/src/ui";
 
@@ -40,7 +41,7 @@ export default function MyAppointments() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
-        <Text style={{ color: colors.ink, fontSize: 28, fontWeight: "700" }}>Randevularım</Text>
+        <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Randevularım</Text>
         {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
         {rows.length === 0 ? <Text style={{ color: colors.muted }}>Kayıtlı randevunuz yok.</Text> : null}
         {rows.map((item) => {

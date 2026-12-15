@@ -20,6 +20,7 @@ import {
 import { useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { addToDeviceCalendar } from "./reminders";
+import { headingFont } from "./fonts";
 import { useTheme } from "./theme-context";
 import { ActionButton } from "./ui";
 
@@ -159,7 +160,7 @@ export function CustomerBooking({
     return (
       <View style={{ gap: 8, padding: 20 }}>
         <Text style={{ color: colors.metal, fontSize: 13, fontWeight: "700", letterSpacing: 1.2 }}>RANDEVU ALINDI</Text>
-        <Text style={{ color: colors.ink, fontSize: 28, fontWeight: "700" }}>Sizi bekliyoruz.</Text>
+        <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Sizi bekliyoruz.</Text>
         <Line label="Hizmet" value={result.service_name} />
         <Line label="Berber" value={result.staff_name} />
         <Line label="Zaman" value={formatLongDate(new Date(result.starts_at), salon.timezone)} />
@@ -195,7 +196,8 @@ export function CustomerBooking({
 
   return (
     <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 40 }}>
-      <Text style={{ color: colors.ink, fontSize: 26, fontWeight: "700" }}>{titles[step]}</Text>
+      <Text style={{ color: colors.metal, fontSize: 30, fontFamily: headingFont }}>{salon.name}</Text>
+      <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>{titles[step]}</Text>
       <Text style={{ color: colors.muted }}>{hints[step]}</Text>
       {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
 

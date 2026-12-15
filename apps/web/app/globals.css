@@ -77,6 +77,13 @@
     color: var(--ink);
   }
 
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-cormorant), "Iowan Old Style", Palatino, Georgia, serif;
+    font-weight: 600;
+  }
+
   body {
     min-height: 100vh;
   }
