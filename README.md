@@ -220,7 +220,7 @@ eas build -p android --profile preview
 6. Dışa aktarma uyumu: uygulama yalnızca HTTPS kullanır, `ITSAppUsesNonExemptEncryption` kapalıdır. Connect’te “özel şifreleme yok” deyin.
 7. `apps/mobile/eas.json` içindeki `submit.production.ios` App Store Connect API anahtarı kullanır:
    - `appleTeamId`: `BT9A8QP734`
-   - `ascAppId`: uygulama kaydı açılınca gelecek sayı. Şimdilik `TODO_ASC_APP_ID`
+   - `ascAppId`: `6847602948`
    - `ascApiKeyPath`: `./asc-api-key.p8`
    - `ascApiKeyId` ve `ascApiKeyIssuerId`: `ASC_KEY_ID` ve `ASC_ISSUER_ID` ortam değişkenleri
 8. Derleyin ve gönderin:

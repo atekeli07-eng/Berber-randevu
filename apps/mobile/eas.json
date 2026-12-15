@@ -36,7 +36,7 @@
         "ascApiKeyId": "$ASC_KEY_ID",
         "ascApiKeyIssuerId": "$ASC_ISSUER_ID",
         "appleTeamId": "BT9A8QP734",
-        "ascAppId": "TODO_ASC_APP_ID"
+        "ascAppId": "6847602948"
       },
       "android": {
         "serviceAccountKeyPath": "./google-play-service-account.json",

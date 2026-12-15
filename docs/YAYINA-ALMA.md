@@ -142,10 +142,9 @@ Her satır bir secret. Değerin adını birebir yazın.
 | `ASC_API_KEY_P8` | App Store Connect API anahtarının .p8 dosya içeriği (PEM). İş akışı bunu `apps/mobile/asc-api-key.p8` dosyasına yazar. |
 | `ASC_KEY_ID` | Anahtarın Key ID değeri |
 | `ASC_ISSUER_ID` | Anahtarın Issuer ID değeri |
-| `ASC_APP_ID` | App Store Connect’te uygulamanın sayısal Apple ID’si. Uygulama kaydı açılınca gelir. `eas.json` içinde `TODO_ASC_APP_ID` durur; gönderim sırasında secret bunu değiştirir. |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play hizmet hesabının JSON dosyasının tamamı |
 
-Apple Team ID `BT9A8QP734` sır değildir. `eas.json` içindeki `submit.production.ios.appleTeamId` ve `app.config.ts` içindeki `ios.appleTeamId` bu değeri taşır. Apple ID e-postası ve uygulama özel şifresi kullanılmaz.
+Apple Team ID `BT9A8QP734` sır değildir. `eas.json` içindeki `submit.production.ios.appleTeamId` ve `app.config.ts` içindeki `ios.appleTeamId` bu değeri taşır. App Store Connect uygulama kimliği `6847602948` de sır değildir; `submit.production.ios.ascAppId` bu sayıdır. Apple ID e-postası ve uygulama özel şifresi kullanılmaz.
 
 İlk derlemede Apple ve Play satırları boş kalabilir. O zaman GitHub’da **Actions → Mobil derleme → Run workflow** deyip **Mağazaya da gönder** kutusunu işaretlemeyin. Derleme Expo’da durur, mağazaya gitmez.
 
@@ -156,7 +155,7 @@ Supabase üçlüsü boşsa site yine çalışır. Yalnızca `main` dalındaki ye
 1. [appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **Apps → New App**.
 2. Platform: iOS. Ad: **Berberimrandevu**. Dil: Türkçe. Bundle ID: `com.berberimrandevu.app`. Bu kimliği önce developer.apple.com → Identifiers altında oluşturun. Bir kez yayınlanınca değişmez.
 3. SKU: `berberimrandevu`.
-4. **App Information** içindeki sayı **Apple ID**’dir. `ASC_APP_ID` budur.
+4. **App Information** içindeki sayı **Apple ID**’dir. Bu uygulamanınki `6847602948` ve `eas.json` içinde yazılıdır.
 5. Gizlilik politikası: `https://ALANADINIZ/gizlilik`
 6. Kategori: Business.
 7. Yaş sınırı sorularını `docs/store/tr.md` dosyasındaki tabloya göre yanıtlayın. Sonuç 4+.
@@ -208,7 +207,7 @@ Hatırlatma, izin veren müşteriye uygulama bildirimi olarak gider. SMS, WhatsA
 4. Apple ve Play secret’ları dolunca iş akışını yeniden çalıştırın. **Mağazaya da gönder** açık olsun. Play kanalı ilk sefer **internal** kalsın.
 5. Sürüm etiketi de aynı işi yapar. `v1.0.0` gibi bir etiket `main` üzerine konursa derler ve iç teste gönderir.
 
-Gönderme, `eas.json` içindeki `TODO_ASC_APP_ID` yer tutucusunu `ASC_APP_ID` secret’ı ile değiştirir. Apple Team ID dosyada `BT9A8QP734` olarak durur. Anahtar kimliği ve issuer, `ASC_KEY_ID` ve `ASC_ISSUER_ID` ortam değişkenlerinden okunur. Apple ID e-postası ve uygulama özel şifresi kullanılmaz.
+Gönderme, `eas.json` içindeki App Store Connect uygulama kimliğini (`6847602948`) ve Apple Team ID’yi (`BT9A8QP734`) kullanır. Anahtar kimliği ve issuer, `ASC_KEY_ID` ve `ASC_ISSUER_ID` ortam değişkenlerinden okunur. Apple ID e-postası ve uygulama özel şifresi kullanılmaz.
 
 İç test çalışınca Play kanalını **production** seçip iş akışını bir kez daha çalıştırın. App Store’da sürümü **Add for Review** ile incelemeye verin.
 
