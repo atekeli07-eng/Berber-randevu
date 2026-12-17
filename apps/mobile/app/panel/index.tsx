@@ -1,14 +1,9 @@
 import {
-  SUBSCRIPTION_STATUS_LABEL,
-  accessEndsAt,
   daySummary,
   formatSlotTime,
   formatTurkishMobile,
   getAvailableSlots,
-  salonAcceptsBookings,
-  subscriptionStatus,
   toTelHref,
-  wholeDaysLeft,
 } from "@berber/shared";
 import { useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
@@ -80,15 +75,6 @@ export default function TodayScreen() {
         })
       : [];
 
-  const billing = salon
-    ? { trialEndsAt: salon.trial_ends_at, paidUntil: salon.paid_until, suspended: salon.suspended }
-    : null;
-  const billingEnd = billing && salonAcceptsBookings(billing) ? accessEndsAt(billing) : null;
-  const billingLabel =
-    billing && billingEnd
-      ? `${SUBSCRIPTION_STATUS_LABEL[subscriptionStatus(billing)]} · ${wholeDaysLeft(billingEnd)} gün kaldı`
-      : null;
-
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
@@ -138,7 +124,6 @@ export default function TodayScreen() {
             timeZone={salon.timezone}
           />
         ) : null}
-        {billingLabel ? <Text style={styles.muted}>{billingLabel}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <Chip label="Tümü" active={staffId === "all"} onPress={() => setStaffId("all")} />

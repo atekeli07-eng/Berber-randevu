@@ -1,11 +1,12 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
-const projectId = process.env.EAS_PROJECT_ID ?? "00000000-0000-0000-0000-000000000000";
+const projectId = process.env.EAS_PROJECT_ID ?? "634355ec-5603-4efa-a2b7-073e67e9a0c5";
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "Berberimrandevu",
   slug: "berberimrandevu",
+  owner: "atekeli07-eng",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
@@ -15,6 +16,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   primaryColor: "#C6A468",
   ios: {
     bundleIdentifier: "com.berberimrandevu.app",
+    appleTeamId: "BT9A8QP734",
     buildNumber: "1",
     supportsTablet: true,
     infoPlist: {
@@ -47,6 +49,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-image-picker",
       {
         photosPermission: "Salon logosu ve kapak görseli seçmek için fotoğraf arşivi kullanılır.",
+        cameraPermission: false,
+        microphonePermission: false,
       },
     ],
     [
@@ -66,5 +70,4 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       projectId,
     },
   },
-  ...(process.env.EXPO_ACCOUNT_OWNER ? { owner: process.env.EXPO_ACCOUNT_OWNER } : {}),
 });

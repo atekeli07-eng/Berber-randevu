@@ -26,8 +26,13 @@ export default async function TermsPage() {
         )}
         <h2 className="font-serif text-2xl">Hesaplar</h2>
         <p>
-          Salon sahibi ve davet edilen personel e-posta ile giriş yapar. Müşteri hesap açmaz. Hesabınızı panelden veya uygulamadaki Ayarlar ekranından
-          silebilirsiniz.
+          Salon sahibi ve davet edilen personel e-posta ile giriş yapar. Müşteri ad, telefon ve şifreyle hesap açar; isteyen, salonun web
+          bağlantısından hesap açmadan da randevu yazar. Müşteri hesabını uygulamada Hesap ekranından, salon sahibinin hesabını Ayarlar ekranından
+          veya web panelinden silebilirsiniz. Adımlar{" "}
+          <a className="font-semibold underline" href="/hesap-sil">
+            hesap silme
+          </a>{" "}
+          sayfasındadır.
         </p>
         <h2 className="font-serif text-2xl">Randevu</h2>
         <p>
@@ -42,8 +47,8 @@ export default async function TermsPage() {
         </p>
         <h2 className="font-serif text-2xl">Sorumluluk</h2>
         <p>
-          Hizmetin içeriğinden ve randevuya gelinmemesinden salon sorumludur. Yazılım, bildirimi bu sürümde SMS veya e-posta ile iletmez. Bağlantınızı
-          saklamanız gerekir.
+          Hizmetin içeriğinden ve randevuya gelinmemesinden salon sorumludur. Hatırlatma, izin veren müşteriye uygulama bildirimi olarak gider. SMS,
+          WhatsApp veya e-posta gönderilmez.
         </p>
       </main>
     </div>

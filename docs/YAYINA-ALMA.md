@@ -50,7 +50,7 @@ select public.grant_platform_admin('atekeli07@gmail.com');
 Hesap yoksa sorgu “önce siteden kayıt olun” der. Önce kayıt, sonra bu satır.
 
 3. Tarayıcıda `https://ALANADINIZ/admin` açın. Özet, salon listesi ve **Ücret ve IBAN** görünür. Aylık ücreti TL olarak, IBAN’ı, hesap sahibini, bankayı ve deneme gününü (başlangıç 30) kaydedin. Deneme günü yalnızca bundan sonra açılan salonlara uygulanır.
-4. Salon sahibi panelde **Abonelik** sayfasında ücreti, IBAN’ı ve havale kodunu görür. “Ödemeyi yaptım bildir” deyince sizde bekleyen ödeme çıkar. Onay, süreyi bir ay uzatır. Süre dolunca yeni randevu kapanır; eski randevular durur. Telefonda fiyat ve ödeme linki yoktur; uygulama yalnızca “web panelinden yenileyin” der.
+4. Salon sahibi panelde **Abonelik** sayfasında ücreti, IBAN’ı ve havale kodunu görür. “Ödemeyi yaptım bildir” deyince sizde bekleyen ödeme çıkar. Onay, süreyi bir ay uzatır. Süre dolunca yeni randevu kapanır; eski randevular durur. Telefonda abonelik fiyatı ve ödeme bağlantısı yoktur. Süre dolunca uygulama, salonun randevu hizmetinin kapalı olduğunu söyler ve destekle iletişime yönlendirir.
 
 ### Giriş ayarı
 
@@ -139,11 +139,13 @@ Her satır bir secret. Değerin adını birebir yazın.
 | `EXPO_PUBLIC_SUPABASE_URL` | Project URL |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | anon anahtar |
 | `EXPO_PUBLIC_SITE_URL` | `https://ALANADINIZ` |
-| `APPLE_ID` | Apple hesabının e-postası |
-| `ASC_APP_ID` | App Store Connect’te uygulamanın sayısal Apple ID’si |
-| `APPLE_TEAM_ID` | developer.apple.com üyelik sayfasındaki Team ID |
-| `EXPO_APPLE_APP_SPECIFIC_PASSWORD` | appleid.apple.com → Sign-In and Security → App-Specific Passwords. Normal Apple şifreniz değil. |
+| `ASC_API_KEY_P8` | App Store Connect API anahtarının .p8 dosya içeriği (PEM). İş akışı bunu `apps/mobile/asc-api-key.p8` dosyasına yazar. |
+| `ASC_KEY_ID` | Anahtarın Key ID değeri |
+| `ASC_ISSUER_ID` | Anahtarın Issuer ID değeri |
+| `ASC_APP_ID` | App Store Connect’te uygulamanın sayısal Apple ID’si. Uygulama kaydı açılınca gelir. `eas.json` içinde `TODO_ASC_APP_ID` durur; gönderim sırasında secret bunu değiştirir. |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play hizmet hesabının JSON dosyasının tamamı |
+
+Apple Team ID `BT9A8QP734` sır değildir. `eas.json` içindeki `submit.production.ios.appleTeamId` ve `app.config.ts` içindeki `ios.appleTeamId` bu değeri taşır. Apple ID e-postası ve uygulama özel şifresi kullanılmaz.
 
 İlk derlemede Apple ve Play satırları boş kalabilir. O zaman GitHub’da **Actions → Mobil derleme → Run workflow** deyip **Mağazaya da gönder** kutusunu işaretlemeyin. Derleme Expo’da durur, mağazaya gitmez.
 
@@ -174,15 +176,18 @@ App Review Information:
 - Not (Türkçe veya İngilizce, ikisi de olur):
 
 ```
-Bu uygulama salon sahibi panelidir. Müşteri hesap açmaz; randevuyu web sitesinden alır.
+Bu uygulama salon sahibi panelini ve müşteri hesabını içerir.
+Müşteri, salon koduyla ad, telefon ve şifreyle hesap açar. Web sitesinden hesap açmadan da randevu yazılabilir.
 
 Deneme salonu yukarıdaki e-posta ve şifreyle açılır.
 Herkese açık randevu sayfası: https://ALANADINIZ/s/DENEME-SLUG
-Müşteri akışı uygulamada yoktur. Hizmet, berber, gün ve saat seçilip ad ve telefon bırakılır.
+Müşteri deneme hesabı: telefon ve şifre. Salon kodu: DENEME-KOD
 
-Hesap silme: Ayarlar → Hesabı ve salonu sil.
-Uygulama SMS göndermez. Özel şifreleme yoktur, yalnızca HTTPS.
-İletişim: DESTEK_EPOSTA
+Hesap silme: salon sahibi Ayarlar → Hesabı ve salonu sil. Müşteri Hesap → Hesabımı sil.
+Herkese açık silme sayfası: https://ALANADINIZ/hesap-sil
+Hatırlatma, izin veren müşteriye uygulama bildirimi olarak gider. SMS, WhatsApp veya e-posta gitmez.
+Özel şifreleme yoktur, yalnızca HTTPS.
+İletişim: atekeli07@gmail.com
 ```
 
 `DENEME-SLUG`, Salon sayfasındaki bağlantının son parçasıdır.
@@ -191,9 +196,9 @@ Uygulama SMS göndermez. Özel şifreleme yoktur, yalnızca HTTPS.
 
 1. Play Console → **Create app**. Ad: Berberimrandevu. Dil: Türkçe. Uygulama. Ücretsiz.
 2. Paket adı, derleme yüklenince `com.berberimrandevu.app` olur. Bunu elle başka bir ad yapmayın.
-3. **Policy → App content**: gizlilik URL’si `https://ALANADINIZ/gizlilik`. Veri güvenliği formunu `docs/store/tr.md` içindeki tabloya göre doldurun. Reklam yok. Hesap silme var.
+3. **Policy → App content**: gizlilik URL’si `https://ALANADINIZ/gizlilik`. Hesap silme URL’si `https://ALANADINIZ/hesap-sil`. Veri güvenliği formunu `docs/store/tr.md` içindeki tabloya göre doldurun. Reklam yok. Hesap silme var.
 4. **Setup → API access**. Google Cloud’da bir hizmet hesabı oluşturup Play’e davet edin. JSON anahtarını indirin. İçeriğinin tamamı `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` secret’ıdır. Bu dosyayı GitHub’a yüklemeyin.
-5. İç test: en az bir test kullanıcısının Gmail’ini **Internal testing** listesine ekleyin. İlk gönderim bu kanala gider.
+5. İç test: en az bir test kullanıcısının Gmail’ini **Internal testing** listesine ekleyin. İlk AAB’yi Play Console’a elle yükleyin. Hizmet hesabı, bu ilk yüklemeden sonra internal kanala gönderebilir.
 
 ## 7. Derleme ve gönderme
 
@@ -203,7 +208,7 @@ Uygulama SMS göndermez. Özel şifreleme yoktur, yalnızca HTTPS.
 4. Apple ve Play secret’ları dolunca iş akışını yeniden çalıştırın. **Mağazaya da gönder** açık olsun. Play kanalı ilk sefer **internal** kalsın.
 5. Sürüm etiketi de aynı işi yapar. `v1.0.0` gibi bir etiket `main` üzerine konursa derler ve iç teste gönderir.
 
-Gönderme, `eas.json` içindeki yer tutucuları secret’larla değiştirir. O dosyadaki `degistirin@example.com` adresini elinizle düzeltmeniz gerekmez.
+Gönderme, `eas.json` içindeki `TODO_ASC_APP_ID` yer tutucusunu `ASC_APP_ID` secret’ı ile değiştirir. Apple Team ID dosyada `BT9A8QP734` olarak durur. Anahtar kimliği ve issuer, `ASC_KEY_ID` ve `ASC_ISSUER_ID` ortam değişkenlerinden okunur. Apple ID e-postası ve uygulama özel şifresi kullanılmaz.
 
 İç test çalışınca Play kanalını **production** seçip iş akışını bir kez daha çalıştırın. App Store’da sürümü **Add for Review** ile incelemeye verin.
 
@@ -224,7 +229,7 @@ Gönderme, `eas.json` içindeki yer tutucuları secret’larla değiştirir. O d
 - [ ] E-posta ile bir salon açılıp panele girildi
 - [ ] Vercel’de kök klasör `apps/web`
 - [ ] Yedi zorunlu web değişkeni dolu, `service_role` yok
-- [ ] `/gizlilik`, `/kvkk`, `/kosullar` şirket adınızı gösteriyor
+- [ ] `/gizlilik`, `/kvkk`, `/kosullar` ve `/hesap-sil` açılıyor
 - [ ] Alan adı açılıyor ve `NEXT_PUBLIC_SITE_URL` o adres
 - [ ] Gizli pencerede bir randevu alındı
 - [ ] Expo hesabı, `EXPO_TOKEN` ve `EAS_PROJECT_ID` var
