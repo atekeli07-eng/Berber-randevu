@@ -1,13 +1,13 @@
 import { addCalendarDays, formatDayHeading, formatSlotTime, formatTurkishMobile } from "@berber/shared";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAppointments, loadSalonGraph, todayInSalon, type MobileAppointment } from "@/src/data";
-import { DeskForm } from "@/src/desk-form";
+import { DeskSheets } from "@/src/desk-form";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
-import { FormScroll, ScreenTitle } from "@/src/ui";
+import { ActionButton, FormScroll, ScreenTitle } from "@/src/ui";
 import type { Salon } from "@berber/shared";
 
 export default function AppointmentsScreen() {
@@ -20,9 +20,23 @@ export default function AppointmentsScreen() {
   const [rows, setRows] = useState<MobileAppointment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [sheet, setSheet] = useState<"appointment" | "block" | null>(null);
+  const [sheetKey, setSheetKey] = useState(0);
   const dateRef = useRef<string | null>(null);
+  const prefilled = useRef(false);
   const initialName = typeof params.ad === "string" ? params.ad : "";
   const initialPhone = typeof params.tel === "string" ? params.tel : "";
+
+  function openSheet(next: "appointment" | "block") {
+    setSheetKey((value) => value + 1);
+    setSheet(next);
+  }
+
+  useEffect(() => {
+    if (prefilled.current || (!initialName && !initialPhone)) return;
+    prefilled.current = true;
+    openSheet("appointment");
+  }, [initialName, initialPhone]);
 
   const load = useCallback(async (nextDate?: string) => {
     try {
@@ -65,6 +79,14 @@ export default function AppointmentsScreen() {
         }
       >
         <ScreenTitle title="Randevular" kicker={date && salon ? formatDayHeading(date, salon.timezone) : "GÜN"} />
+        <View style={styles.actions}>
+          <View style={styles.action}>
+            <ActionButton label="+ Randevu ekle" onPress={() => openSheet("appointment")} />
+          </View>
+          <View style={styles.action}>
+            <ActionButton tone="ghost" label="Saat kapat" onPress={() => openSheet("block")} />
+          </View>
+        </View>
         <View style={styles.row}>
           <DayNav label="Önceki gün" active={false} onPress={() => date && void load(addCalendarDays(date, -1))} />
           <DayNav label="Bugün" active={Boolean(today && date === today)} onPress={() => salon && void load(todayInSalon(salon))} />
@@ -72,7 +94,6 @@ export default function AppointmentsScreen() {
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {rows.length === 0 ? <Text style={styles.muted}>Bu günde randevu yok.</Text> : null}
-        <DeskForm initialName={initialName} initialPhone={initialPhone} onChanged={() => void load()} />
         {rows.map((item) => (
           <Pressable
             key={item.id}
@@ -93,6 +114,18 @@ export default function AppointmentsScreen() {
           </Pressable>
         ))}
       </FormScroll>
+      <DeskSheets
+        open={sheet}
+        sheetKey={sheetKey}
+        initialDay={date}
+        initialName={initialName}
+        initialPhone={initialPhone}
+        onClose={() => setSheet(null)}
+        onSaved={(day) => {
+          setSheet(null);
+          void load(day);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -125,6 +158,8 @@ function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
     content: { padding: 20, gap: 12 },
+    actions: { flexDirection: "row", gap: 10 },
+    action: { flex: 1 },
     row: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
     card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 4 },
     cardPressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },

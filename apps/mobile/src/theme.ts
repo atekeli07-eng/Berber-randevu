@@ -41,6 +41,9 @@ export const lightColors: Palette = {
 
 export const LIGHT_BACKGROUND = lightColors.paper;
 
+/** Intro plakası ve yerel açılış görselinin genişliği, dp. Android simgesi 200 dp üstünde kırpılır. */
+export const BRAND_MARK_SIZE = 168;
+
 /** Dark theme: logo black field, silver type, the same gold. */
 export const darkColors: Palette = {
   ink: "#E6E5E5",

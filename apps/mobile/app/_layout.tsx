@@ -12,6 +12,7 @@ import { LIGHT_BACKGROUND } from "@/src/theme";
 import { ThemeProvider, useColors } from "@/src/theme-context";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+SplashScreen.setOptions({ fade: true, duration: 220 });
 
 function ThemedNavigation() {
   const colors = useColors();

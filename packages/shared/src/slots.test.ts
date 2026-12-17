@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAvailableSlots, getBookingSlotGrid, isBookingDayOpen, type BookingStaffDay } from "./slots";
+import { blockedRangeError, getAvailableSlots, getBookingSlotGrid, isBookingDayOpen, type BookingStaffDay } from "./slots";
 import { addCalendarDays, weekdayIndex, zonedDate } from "./time";
 import type { WorkingInterval } from "./types";
 
@@ -440,5 +440,46 @@ describe("getBookingSlotGrid", () => {
         now: NOW,
       }),
     ).toBe(false);
+  });
+});
+
+describe("blockedRangeError", () => {
+  const intervals = [
+    { startMinute: 9 * 60, endMinute: 12 * 60 },
+    { startMinute: 13 * 60, endMinute: 18 * 60 },
+  ];
+
+  it("tek çalışma aralığının içindeki aralığı kabul eder", () => {
+    expect(blockedRangeError({ startMinute: 9 * 60, endMinute: 10 * 60 + 30, intervals, dayOff: false })).toBeNull();
+  });
+
+  it("bitiş başlangıçtan sonra olmalı", () => {
+    expect(blockedRangeError({ startMinute: 10 * 60, endMinute: 10 * 60, intervals, dayOff: false })).toBe(
+      "Bitiş, başlangıçtan sonra olmalı.",
+    );
+  });
+
+  it("öğle arasını aşan aralığı reddeder", () => {
+    expect(blockedRangeError({ startMinute: 11 * 60 + 30, endMinute: 13 * 60 + 30, intervals, dayOff: false })).toBe(
+      "Kapalı aralık çalışma saatlerinin içinde olmalı.",
+    );
+  });
+
+  it("izin gününü ve boş takvimi ayırır", () => {
+    expect(blockedRangeError({ startMinute: 9 * 60, endMinute: 10 * 60, intervals, dayOff: true })).toBe(
+      "Bu gün personelin izin günü.",
+    );
+    expect(blockedRangeError({ startMinute: 9 * 60, endMinute: 10 * 60, intervals: [], dayOff: false })).toBe(
+      "Bu gün çalışma saati yok.",
+    );
+  });
+
+  it("15 dakikalık ızgara ve süre sınırını uygular", () => {
+    expect(blockedRangeError({ startMinute: 9 * 60 + 10, endMinute: 10 * 60, intervals, dayOff: false })).toBe(
+      "Saat 15 dakikalık aralıklara uymalı.",
+    );
+    expect(blockedRangeError({ startMinute: 9 * 60, endMinute: 18 * 60, intervals: [{ startMinute: 0, endMinute: 24 * 60 }], dayOff: false })).toBe(
+      "Kapalı süre 15 ile 480 dakika arasında olmalı.",
+    );
   });
 });
