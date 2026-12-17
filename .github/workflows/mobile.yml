@@ -88,12 +88,11 @@ jobs:
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           set -euo pipefail
           missing=""
-          for name in ASC_API_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID ASC_APP_ID GOOGLE_PLAY_SERVICE_ACCOUNT_JSON; do
+          for name in ASC_API_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID GOOGLE_PLAY_SERVICE_ACCOUNT_JSON; do
             if [ -z "${!name}" ]; then
               missing="$missing $name"
             fi
@@ -131,14 +130,13 @@ jobs:
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_APP_ID: ${{ secrets.ASC_APP_ID }}
           EXPO_APPLE_TEAM_ID: BT9A8QP734
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           PLAY_TRACK: ${{ github.event.inputs.track || 'internal' }}
         run: |
           set -euo pipefail
           missing=""
-          for name in ASC_API_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID ASC_APP_ID GOOGLE_PLAY_SERVICE_ACCOUNT_JSON; do
+          for name in ASC_API_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID GOOGLE_PLAY_SERVICE_ACCOUNT_JSON; do
             if [ -z "${!name}" ]; then
               missing="$missing $name"
             fi
@@ -157,13 +155,13 @@ jobs:
           ios.ascApiKeyId = process.env.ASC_KEY_ID;
           ios.ascApiKeyIssuerId = process.env.ASC_ISSUER_ID;
           ios.appleTeamId = "BT9A8QP734";
-          ios.ascAppId = process.env.ASC_APP_ID;
+          ios.ascAppId = "6847602948";
           if (ios.appleTeamId !== "BT9A8QP734") {
             console.error("Apple Team ID yazılamadı.");
             process.exit(1);
           }
-          if (!/^[0-9]+$/.test(ios.ascAppId)) {
-            console.error("ASC_APP_ID yalnızca rakam olmalı. eas.json içindeki TODO_ASC_APP_ID yerinde duruyor.");
+          if (ios.ascAppId !== "6847602948") {
+            console.error("App Store Connect uygulama kimliği yazılamadı.");
             process.exit(1);
           }
           if (!ios.ascApiKeyId || ios.ascApiKeyId.includes("TODO") || ios.ascApiKeyId.startsWith("$")) {
