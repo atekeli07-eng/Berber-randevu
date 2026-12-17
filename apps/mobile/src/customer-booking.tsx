@@ -2,6 +2,7 @@ import {
   calendarDateInZone,
   formatDateLine,
   formatLongDate,
+  formatSalonAddress,
   formatSlotTime,
   getBookingSlotGrid,
   isBookingDayOpen,
@@ -18,8 +19,8 @@ import {
   type WorkingHour,
 } from "@berber/shared";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { addToDeviceCalendar } from "./reminders";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { addToDeviceCalendar, calendarResultCopy } from "./reminders";
 import { headingFont } from "./fonts";
 import { useTheme } from "./theme-context";
 import { ActionButton } from "./ui";
@@ -60,7 +61,7 @@ export function CustomerBooking({
     customerPhone: string;
   }) => Promise<BookAppointmentResult>;
 }) {
-  const { colors, theme } = useTheme();
+  const { colors } = useTheme();
   const [now] = useState(() => new Date());
   const today = calendarDateInZone(now, salon.timezone);
   const rebook = Boolean(initialServiceId && initialStaffId);
@@ -170,14 +171,17 @@ export function CustomerBooking({
           label="Takvime ekle"
           tone="ghost"
           onPress={() => {
+            const place = formatSalonAddress(salon) || result.salon_name;
             void addToDeviceCalendar({
               title: `${result.service_name} · ${result.salon_name}`,
-              notes: result.staff_name,
-              location: result.salon_name,
+              notes: [`Hizmet: ${result.service_name}`, `Berber: ${result.staff_name}`, place].filter(Boolean).join("\n"),
+              location: place,
               startsAt: new Date(result.starts_at),
               endsAt: new Date(result.ends_at),
-            }).then((ok) => {
-              if (!ok) Alert.alert("Takvim izni gerekli", "Randevuyu eklemek için takvim iznini açın.");
+              timeZone: salon.timezone,
+            }).then((saved) => {
+              const copy = calendarResultCopy(saved);
+              Alert.alert(copy.title, copy.body);
             });
           }}
         />
@@ -195,7 +199,8 @@ export function CustomerBooking({
   ];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 40 }}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 120 }}>
       <Text style={{ color: colors.metal, fontSize: 30, fontFamily: headingFont }}>{salon.name}</Text>
       <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>{titles[step]}</Text>
       <Text style={{ color: colors.muted }}>{hints[step]}</Text>
@@ -284,7 +289,7 @@ export function CustomerBooking({
                   paddingVertical: 14,
                   borderRadius: 12,
                   alignItems: "center",
-                  backgroundColor: open ? colors.card : theme === "dark" ? "#2c1816" : "#f6e6e4",
+                  backgroundColor: open ? colors.card : "#F6E6E4",
                   borderWidth: 1,
                   borderColor: open ? colors.line : "transparent",
                 }}
@@ -329,6 +334,7 @@ export function CustomerBooking({
         </Pressable>
       ) : null}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

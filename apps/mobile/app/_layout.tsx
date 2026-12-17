@@ -1,23 +1,26 @@
 import "react-native-gesture-handler";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { AuthProvider } from "@/src/auth";
 import { useHeadingFont } from "@/src/fonts";
-import { ThemeProvider, useTheme } from "@/src/theme-context";
+import { IntroOverlay } from "@/src/intro";
+import { LIGHT_BACKGROUND } from "@/src/theme";
+import { ThemeProvider, useColors } from "@/src/theme-context";
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function ThemedNavigation() {
-  const { colors, theme } = useTheme();
-  const fontsReady = useHeadingFont();
+  const colors = useColors();
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(colors.paper);
-  }, [colors.paper]);
-  if (!fontsReady) return null;
+    void SystemUI.setBackgroundColorAsync(LIGHT_BACKGROUND);
+  }, []);
   return (
     <AuthProvider>
-      <StatusBar style={theme === "dark" ? "light" : "dark"} />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -29,10 +32,15 @@ function ThemedNavigation() {
 }
 
 export default function RootLayout() {
+  const fontsReady = useHeadingFont();
+  const [intro, setIntro] = useState(true);
+  const finishIntro = useCallback(() => setIntro(false), []);
+  if (!fontsReady) return null;
   return (
     <SafeAreaProvider>
       <ThemeProvider>
         <ThemedNavigation />
+        {intro ? <IntroOverlay onDone={finishIntro} /> : null}
       </ThemeProvider>
     </SafeAreaProvider>
   );

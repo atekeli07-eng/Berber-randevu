@@ -16,6 +16,7 @@ import {
   type Salon,
   type Service,
   type Staff,
+  type StaffBlockedHour,
   type WorkingHour,
 } from "@berber/shared";
 import { useEffect, useMemo, useState } from "react";
@@ -32,6 +33,7 @@ export function AppointmentsBoard({
   services,
   workingHours,
   daysOff,
+  blockedHours = [],
   appointments,
   date,
   preview = false,
@@ -41,6 +43,7 @@ export function AppointmentsBoard({
   services: Service[];
   workingHours: WorkingHour[];
   daysOff: DayOff[];
+  blockedHours?: StaffBlockedHour[];
   appointments: AgendaItem[];
   date: string;
   preview?: boolean;
@@ -60,6 +63,7 @@ export function AppointmentsBoard({
   }, [appointments, date]);
 
   const visible = (activeDate === date ? items : []).filter((item) => {
+    if (item.status === "cancelled") return false;
     if (staffFilter !== "all" && item.staffId !== staffFilter) return false;
     if (statusFilter !== "all" && item.status !== statusFilter) return false;
     return true;
@@ -74,8 +78,10 @@ export function AppointmentsBoard({
   }
 
   async function setStatus(id: string, status: "done" | "cancelled") {
+    const nextItems = (current: AgendaItem[]) =>
+      status === "cancelled" ? current.filter((item) => item.id !== id) : current.map((item) => (item.id === id ? { ...item, status } : item));
     if (preview) {
-      setItems((current) => current.map((item) => (item.id === id ? { ...item, status } : item)));
+      setItems(nextItems);
       return;
     }
     const supabase = createBrowserSupabase();
@@ -84,6 +90,7 @@ export function AppointmentsBoard({
       setError(translateError(updateError));
       return;
     }
+    setItems(nextItems);
     setError(null);
     router.refresh();
   }
@@ -141,7 +148,7 @@ export function AppointmentsBoard({
                 <option value="all">Tümü</option>
                 <option value="booked">Rezerve</option>
                 <option value="done">Tamamlandı</option>
-                <option value="cancelled">İptal</option>
+                <option value="blocked">Kapalı</option>
               </select>
             </Field>
           </div>
@@ -163,6 +170,7 @@ export function AppointmentsBoard({
             staff={staff}
             workingHours={workingHours}
             daysOff={daysOff}
+            blockedHours={blockedHours}
             appointments={items}
             date={activeDate}
             preview={preview}
@@ -174,6 +182,7 @@ export function AppointmentsBoard({
             services={services}
             workingHours={workingHours}
             daysOff={daysOff}
+            blockedHours={blockedHours}
             appointments={activeDate === date ? items : []}
             date={activeDate}
             preview={preview}
@@ -273,11 +282,18 @@ function clockMinute(iso: string, timeZone: string): number {
   return hour * 60 + minute;
 }
 
+function blocksOn(rows: StaffBlockedHour[], staffId: string, date: string) {
+  return rows
+    .filter((row) => row.staff_id === staffId && row.block_date === date)
+    .map((row) => ({ startMinute: row.start_minute, endMinute: row.end_minute }));
+}
+
 function BlockTime({
   salon,
   staff,
   workingHours,
   daysOff,
+  blockedHours,
   appointments,
   date,
   preview,
@@ -287,6 +303,7 @@ function BlockTime({
   staff: Staff[];
   workingHours: WorkingHour[];
   daysOff: DayOff[];
+  blockedHours: StaffBlockedHour[];
   appointments: AgendaItem[];
   date: string;
   preview: boolean;
@@ -311,11 +328,12 @@ function BlockTime({
         .filter((row) => row.staff_id === person.id)
         .map((row) => ({ dayOfWeek: row.day_of_week, startMinute: row.start_minute, endMinute: row.end_minute })),
       dayOff: daysOff.some((row) => row.staff_id === person.id && row.off_date === date),
+      blockedIntervals: blocksOn(blockedHours, person.id, date),
       busy: appointments
         .filter((item) => item.staffId === person.id && item.status !== "cancelled")
         .map((item) => ({ startsAt: new Date(item.startsAt), endsAt: new Date(item.endsAt) })),
     });
-  }, [activeStaff, staffId, minutes, date, salon.timezone, workingHours, daysOff, appointments]);
+  }, [activeStaff, staffId, minutes, date, salon.timezone, workingHours, daysOff, blockedHours, appointments]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -396,6 +414,7 @@ function ManualBooking({
   services,
   workingHours,
   daysOff,
+  blockedHours,
   appointments,
   date,
   preview,
@@ -406,6 +425,7 @@ function ManualBooking({
   services: Service[];
   workingHours: WorkingHour[];
   daysOff: DayOff[];
+  blockedHours: StaffBlockedHour[];
   appointments: AgendaItem[];
   date: string;
   preview: boolean;
@@ -434,11 +454,12 @@ function ManualBooking({
         .filter((row) => row.staff_id === person.id)
         .map((row) => ({ dayOfWeek: row.day_of_week, startMinute: row.start_minute, endMinute: row.end_minute })),
       dayOff: daysOff.some((row) => row.staff_id === person.id && row.off_date === date),
+      blockedIntervals: blocksOn(blockedHours, person.id, date),
       busy: appointments
         .filter((item) => item.staffId === person.id && item.status !== "cancelled")
         .map((item) => ({ startsAt: new Date(item.startsAt), endsAt: new Date(item.endsAt) })),
     });
-  }, [activeStaff, activeServices, staffId, serviceId, date, salon.timezone, workingHours, daysOff, appointments]);
+  }, [activeStaff, activeServices, staffId, serviceId, date, salon.timezone, workingHours, daysOff, blockedHours, appointments]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();

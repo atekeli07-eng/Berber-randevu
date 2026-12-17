@@ -4,7 +4,7 @@ import {
   MIN_LEAD_MINUTES,
   SLOT_STEP_MINUTES,
 } from "./constants";
-import type { BusyRange, TimeSlot, WorkingInterval } from "./types";
+import type { BlockedInterval, BusyRange, TimeSlot, WorkingInterval } from "./types";
 import { addCalendarDays, calendarDateInZone, weekdayIndex, zonedDate } from "./time";
 
 export type AvailableSlotsInput = {
@@ -16,6 +16,8 @@ export type AvailableSlotsInput = {
   dayOff: boolean;
   /** Yalnızca iptal edilmemiş randevular verilmelidir. */
   busy: BusyRange[];
+  /** Personelin o gündeki kısmi kapalı aralıkları. Tam gün izin `dayOff` ile verilir. */
+  blockedIntervals?: BlockedInterval[];
   now?: Date;
   stepMinutes?: number;
   minLeadMinutes?: number;
@@ -24,6 +26,16 @@ export type AvailableSlotsInput = {
 
 function rangesOverlap(aStart: Date, aEnd: Date, bStart: Date, bEnd: Date): boolean {
   return aStart < bEnd && aEnd > bStart;
+}
+
+function overlapsBlocked(startMinute: number, endMinute: number, blocks: BlockedInterval[] | undefined): boolean {
+  if (!blocks || blocks.length === 0) return false;
+  return blocks.some(
+    (block) =>
+      block.endMinute > block.startMinute &&
+      startMinute < block.endMinute &&
+      endMinute > block.startMinute,
+  );
 }
 
 /**
@@ -72,11 +84,13 @@ export function getAvailableSlots(input: AvailableSlotsInput): TimeSlot[] {
       const startsAt = zonedDate(input.date, minute, input.timeZone);
       const endsAt = zonedDate(input.date, minute + input.durationMinutes, input.timeZone);
       const key = startsAt.getTime();
-      const blocked = input.busy.some(
-        (range) =>
-          range.endsAt > range.startsAt &&
-          rangesOverlap(startsAt, endsAt, range.startsAt, range.endsAt),
-      );
+      const blocked =
+        overlapsBlocked(minute, minute + input.durationMinutes, input.blockedIntervals) ||
+        input.busy.some(
+          (range) =>
+            range.endsAt > range.startsAt &&
+            rangesOverlap(startsAt, endsAt, range.startsAt, range.endsAt),
+        );
       if (key >= earliest && !blocked && !seen.has(key)) {
         seen.add(key);
         slots.push({ startsAt, endsAt });
@@ -94,6 +108,7 @@ export type BookingStaffDay = {
   workingHours: WorkingInterval[];
   dayOff: boolean;
   busy: BusyRange[];
+  blockedIntervals?: BlockedInterval[];
 };
 
 /** Müşteri ızgarasındaki bir başlangıç. `staffIds` boşsa saat görünür ama seçilemez. */
@@ -184,6 +199,7 @@ export function getBookingSlotGrid(input: {
       workingHours: person.workingHours,
       dayOff: false,
       busy: person.busy,
+      blockedIntervals: person.blockedIntervals,
       now,
       stepMinutes: step,
       minLeadMinutes: input.minLeadMinutes,

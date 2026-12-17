@@ -9,7 +9,7 @@ import {
 import * as Clipboard from "expo-clipboard";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Image, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { QrMark } from "@/src/qr-mark";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAccess, loadSalonGraph } from "@/src/data";
@@ -17,7 +17,7 @@ import { pickAndUploadSalonImage } from "@/src/media";
 import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
-import { ActionButton, ScreenTitle, ThemeSwitch } from "@/src/ui";
+import { ActionButton, FormScroll, ScreenTitle } from "@/src/ui";
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -167,8 +167,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <ThemeSwitch />
+      <FormScroll contentContainerStyle={styles.content}>
         <ScreenTitle title="Ayarlar" kicker={role === "staff" ? "PERSONEL" : (salon?.city ?? "SALON")} />
         {role === "staff" ? <Text style={styles.muted}>Bu hesap yalnızca kendi randevularınızı görür. Salon ayarları sahibe aittir.</Text> : null}
         {role === "owner" && logoUrl ? <Image source={{ uri: logoUrl }} style={styles.logo} /> : null}
@@ -220,7 +219,7 @@ export default function SettingsScreen() {
         ) : null}
         <ActionButton tone="ghost" label="Randevu bağlantısını paylaş" onPress={shareLink} />
         <ActionButton tone="ghost" label="Çıkış yap" onPress={signOut} />
-      </ScrollView>
+      </FormScroll>
     </SafeAreaView>
   );
 }

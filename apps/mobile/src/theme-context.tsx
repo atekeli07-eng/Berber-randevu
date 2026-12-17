@@ -1,7 +1,5 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Appearance } from "react-native";
-import { paletteFor, THEME_STORAGE_KEY, type Palette, type ThemeName } from "./theme";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
+import { lightColors, type Palette, type ThemeName } from "./theme";
 
 type ThemeContextValue = {
   theme: ThemeName;
@@ -9,53 +7,23 @@ type ThemeContextValue = {
   setTheme: (theme: ThemeName) => void;
 };
 
-const ThemeContext = createContext<ThemeContextValue | null>(null);
+const AuthTheme: ThemeContextValue = {
+  theme: "light",
+  colors: lightColors,
+  setTheme: () => undefined,
+};
 
-function systemTheme(): ThemeName {
-  return Appearance.getColorScheme() === "dark" ? "dark" : "light";
-}
+const ThemeContext = createContext<ThemeContextValue>(AuthTheme);
 
+/** Uygulama tek açık tonda kalır. Sistem koyu modu yüzeyi değiştirmez. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const saved = useRef<ThemeName | null>(null);
-  const [theme, setThemeState] = useState<ThemeName>(systemTheme);
-
-  useEffect(() => {
-    let active = true;
-    void AsyncStorage.getItem(THEME_STORAGE_KEY).then((value) => {
-      if (!active) return;
-      if (value === "light" || value === "dark") {
-        saved.current = value;
-        setThemeState(value);
-      }
-    });
-    const subscription = Appearance.addChangeListener(({ colorScheme }) => {
-      if (saved.current) return;
-      setThemeState(colorScheme === "dark" ? "dark" : "light");
-    });
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-
-  const setTheme = useCallback((next: ThemeName) => {
-    saved.current = next;
-    setThemeState(next);
-    void AsyncStorage.setItem(THEME_STORAGE_KEY, next);
-  }, []);
-
-  const value = useMemo<ThemeContextValue>(
-    () => ({ theme, colors: paletteFor(theme), setTheme }),
-    [theme, setTheme],
-  );
-
+  const setTheme = useCallback((_theme: ThemeName) => undefined, []);
+  const value = useMemo<ThemeContextValue>(() => ({ theme: "light", colors: lightColors, setTheme }), [setTheme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeContextValue {
-  const value = useContext(ThemeContext);
-  if (!value) throw new Error("Tema sağlayıcısı eksik.");
-  return value;
+  return useContext(ThemeContext);
 }
 
 export function useColors(): Palette {

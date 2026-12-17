@@ -7,6 +7,7 @@ import {
   parseMinuteOfDay,
   type DayOff,
   type Staff,
+  type StaffBlockedHour,
   type WorkingHour,
 } from "@berber/shared";
 import { useRouter } from "next/navigation";
@@ -43,10 +44,12 @@ export function StaffEditor({
   staff,
   hours,
   daysOff,
+  blockedHours,
 }: {
   staff: Staff;
   hours: WorkingHour[];
   daysOff: DayOff[];
+  blockedHours: StaffBlockedHour[];
 }) {
   const router = useRouter();
   const [name, setName] = useState(staff.name);
@@ -55,6 +58,10 @@ export function StaffEditor({
   const [days, setDays] = useState(() => initialDays(hours));
   const [offDate, setOffDate] = useState("");
   const [reason, setReason] = useState("");
+  const [blockDate, setBlockDate] = useState("");
+  const [blockStart, setBlockStart] = useState("12:00");
+  const [blockEnd, setBlockEnd] = useState("14:00");
+  const [blockReason, setBlockReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const orderedOff = useMemo(
@@ -251,6 +258,80 @@ export function StaffEditor({
                 {day.reason ? ` · ${day.reason}` : ""}
               </span>
               <button type="button" className="font-semibold text-bad" onClick={() => removeOff(day.id)}>
+                Kaldır
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card>
+        <h2 className="font-serif text-2xl">Kapalı saat</h2>
+        <p className="mt-1 text-sm text-muted">Öğle işi gibi kısmi bir aralık. Örnek: 12:00–14:00. Müşteri bu saatleri seçemez.</p>
+        <form
+          className="mt-3 grid gap-3 md:grid-cols-[1fr_1fr_1fr_1fr_auto] md:items-end"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void (async () => {
+              const start = parseMinuteOfDay(blockStart.slice(0, 5));
+              const end = parseMinuteOfDay(blockEnd.slice(0, 5));
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(blockDate) || start === null || end === null || end <= start || start % 15 !== 0 || end % 15 !== 0) {
+                setError("Tarih ve 15 dakikanın katı bir aralık seçin.");
+                return;
+              }
+              const supabase = createBrowserSupabase();
+              const { error: insertError } = await supabase.from("staff_blocked_hours").insert({
+                staff_id: staff.id,
+                block_date: blockDate,
+                start_minute: start,
+                end_minute: end,
+                reason: blockReason.trim() || null,
+              });
+              if (insertError) {
+                setError(translateError(insertError));
+                return;
+              }
+              setBlockReason("");
+              setError(null);
+              router.refresh();
+            })();
+          }}
+        >
+          <Field label="Tarih">
+            <input className={inputClass} type="date" value={blockDate} onChange={(event) => setBlockDate(event.target.value)} />
+          </Field>
+          <Field label="Başlangıç">
+            <input className={inputClass} type="time" value={blockStart} onChange={(event) => setBlockStart(event.target.value)} />
+          </Field>
+          <Field label="Bitiş">
+            <input className={inputClass} type="time" value={blockEnd} onChange={(event) => setBlockEnd(event.target.value)} />
+          </Field>
+          <Field label="Not">
+            <input className={inputClass} value={blockReason} onChange={(event) => setBlockReason(event.target.value)} placeholder="Öğle işi" />
+          </Field>
+          <Button type="submit">Kapat</Button>
+        </form>
+        <ul className="mt-4 divide-y divide-line">
+          {blockedHours.length === 0 ? <li className="py-3 text-sm text-muted">Kapalı saat yok.</li> : null}
+          {blockedHours.map((block) => (
+            <li key={block.id} className="flex items-center justify-between py-3 text-sm">
+              <span>
+                {block.block_date} · {formatMinuteOfDay(block.start_minute)}–{formatMinuteOfDay(block.end_minute)}
+                {block.reason ? ` · ${block.reason}` : ""}
+              </span>
+              <button
+                type="button"
+                className="font-semibold text-bad"
+                onClick={() => {
+                  void createBrowserSupabase()
+                    .from("staff_blocked_hours")
+                    .delete()
+                    .eq("id", block.id)
+                    .then(({ error: deleteError }) => {
+                      if (deleteError) setError(translateError(deleteError));
+                      else router.refresh();
+                    });
+                }}
+              >
                 Kaldır
               </button>
             </li>

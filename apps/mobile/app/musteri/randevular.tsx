@@ -1,12 +1,13 @@
 import { customerCancelHint, formatLongDate, formatSlotTime } from "@berber/shared";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { cancelMyAppointment, loadMyAppointments, type CustomerAppointment } from "@/src/customer";
 import { headingFont } from "@/src/fonts";
+import { addToDeviceCalendar, calendarResultCopy } from "@/src/reminders";
 import { useColors } from "@/src/theme-context";
-import { ActionButton } from "@/src/ui";
+import { ActionButton, FormScroll } from "@/src/ui";
 
 export default function MyAppointments() {
   const colors = useColors();
@@ -32,6 +33,7 @@ export default function MyAppointments() {
   async function cancel(id: string) {
     try {
       await cancelMyAppointment(id);
+      setRows((current) => current.filter((row) => row.id !== id));
       await load();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "İptal edilemedi.");
@@ -40,7 +42,7 @@ export default function MyAppointments() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
+      <FormScroll contentContainerStyle={{ padding: 20, gap: 12 }}>
         <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Randevularım</Text>
         {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
         {rows.length === 0 ? <Text style={{ color: colors.muted }}>Kayıtlı randevunuz yok.</Text> : null}
@@ -68,13 +70,31 @@ export default function MyAppointments() {
               {upcoming ? (
                 <>
                   <Text style={{ color: colors.muted }}>{customerCancelHint(item.cutoffHours)}</Text>
+                  <ActionButton
+                    tone="ghost"
+                    label="Takvime ekle"
+                    onPress={() => {
+                      void addToDeviceCalendar({
+                        title: `${item.serviceName} · ${item.salonName}`,
+                        notes: [`Hizmet: ${item.serviceName}`, `Berber: ${item.staffName}`, item.salonAddress].filter(Boolean).join("\n"),
+                        location: item.salonAddress || item.salonName,
+                        startsAt: new Date(item.startsAt),
+                        endsAt: new Date(item.endsAt),
+                        timeZone: item.timezone,
+                      }).then((saved) => {
+                        const copy = calendarResultCopy(saved);
+                        Alert.alert(copy.title, copy.body);
+                      });
+                    }}
+                  />
+                  <ActionButton tone="ghost" label="Ertele" onPress={() => router.push(`/musteri/randevu/${item.id}`)} />
                   <ActionButton tone="danger" label="İptal et" onPress={() => void cancel(item.id)} />
                 </>
               ) : null}
             </View>
           );
         })}
-      </ScrollView>
+      </FormScroll>
     </SafeAreaView>
   );
 }

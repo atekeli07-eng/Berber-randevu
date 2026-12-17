@@ -6,13 +6,13 @@ import {
 } from "@berber/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAccess, loadSalonGraph } from "@/src/data";
 import { countServiceAppointments, deleteService, insertService, loadServices, updateService } from "@/src/services";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
-import { ActionButton, ScreenTitle, ThemeSwitch } from "@/src/ui";
+import { ActionButton, FormScroll, ScreenTitle } from "@/src/ui";
 
 export default function ServicesScreen() {
   const [salonId, setSalonId] = useState<string | null>(null);
@@ -207,13 +207,12 @@ export function ServicesPanel({
   const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScrollView
+      <FormScroll
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.metal} colors={[colors.metal]} />
         }
       >
-        <ThemeSwitch />
         <ScreenTitle title="Hizmetler" kicker="SALON" />
         {role === "staff" ? <Text style={styles.muted}>Hizmetleri yalnızca salon sahibi yönetir.</Text> : null}
         {role === "owner" ? <Text style={styles.muted}>Süre müsait saatleri belirler. Fiyat TL olarak yazılır.</Text> : null}
@@ -231,7 +230,7 @@ export function ServicesPanel({
         {services.map((service) => (
           <ServiceCard key={service.id} service={service} onSave={onSave} onToggle={onToggle} onRemove={onRemove} />
         ))}
-      </ScrollView>
+      </FormScroll>
     </SafeAreaView>
   );
 }

@@ -27,6 +27,27 @@ export async function createBlockedTime(input: { staffId: string; startsAt: stri
   if (error) throw new Error(translateError(error));
 }
 
+export async function updateSalonAppointment(input: {
+  id: string;
+  staffId: string;
+  serviceId: string;
+  startsAt: string;
+  customerName: string;
+  customerPhone: string | null;
+  notes: string | null;
+}): Promise<void> {
+  const { error } = await getSupabase().rpc("update_salon_appointment", {
+    p_id: input.id,
+    p_staff_id: input.staffId,
+    p_service_id: input.serviceId,
+    p_starts_at: input.startsAt,
+    p_customer_name: input.customerName,
+    p_customer_phone: input.customerPhone,
+    p_notes: input.notes,
+  });
+  if (error) throw new Error(translateError(error));
+}
+
 export async function eraseCustomer(phone: string): Promise<number> {
   const { data, error } = await getSupabase().rpc("erase_customer_data", { p_phone: phone });
   if (error) throw new Error(translateError(error));

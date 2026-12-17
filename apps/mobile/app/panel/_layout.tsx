@@ -13,9 +13,13 @@ import { ActionButton, ThemeSwitch } from "@/src/ui";
 const TABS = [
   { href: "/panel", label: "Bugün" },
   { href: "/panel/randevular", label: "Randevu" },
+  { href: "/panel/personel", label: "Ekip" },
+  { href: "/panel/musteriler", label: "Müşteri" },
   { href: "/panel/hizmetler", label: "Hizmet" },
-  { href: "/panel/ayarlar", label: "Ayarlar" },
+  { href: "/panel/ayarlar", label: "Ayar" },
 ] as const;
+
+const OWNER_ONLY = new Set<string>(["/panel/personel", "/panel/musteriler", "/panel/hizmetler"]);
 
 export default function PanelLayout() {
   const { ready, session } = useAuth();
@@ -71,8 +75,8 @@ export default function PanelLayout() {
       </View>
     );
   }
-  const tabs = TABS.filter((tab) => role !== "staff" || tab.href !== "/panel/hizmetler");
-  const showTabs = !path.includes("/randevu/");
+  const tabs = TABS.filter((tab) => role !== "staff" || !OWNER_ONLY.has(tab.href));
+  const showTabs = !path.includes("/randevu/") && !path.includes("/personel/") && !/\/musteriler\/.+/.test(path);
 
   return (
     <View style={styles.root}>
@@ -105,7 +109,7 @@ function createStyles(colors: Palette) {
       backgroundColor: colors.card,
     },
     tab: { flex: 1, alignItems: "center", paddingVertical: 12 },
-    tabText: { fontWeight: "700", color: colors.muted, fontSize: 13 },
+    tabText: { fontWeight: "700", color: colors.muted, fontSize: 11 },
     tabOn: { color: colors.clay },
   });
 }
