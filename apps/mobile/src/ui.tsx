@@ -1,6 +1,8 @@
-import { Pressable, Text, View } from "react-native";
-import { headingFont } from "./fonts";
-import { useTheme } from "./theme-context";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import type { ReactElement, ReactNode } from "react";
+import { headingFont, headingFontBold } from "./fonts";
+import { LIGHT_BACKGROUND } from "./theme";
+import { useColors, useTheme } from "./theme-context";
 
 export function ScreenTitle({ kicker, title }: { kicker?: string; title: string }) {
   const { colors } = useTheme();
@@ -14,49 +16,104 @@ export function ScreenTitle({ kicker, title }: { kicker?: string; title: string 
   );
 }
 
+/** Tema anahtarı kalkmıştır. Açık ton sabittir; çağıran ekranlar boş yer tutar. */
 export function ThemeSwitch() {
-  const { theme, setTheme, colors } = useTheme();
+  return null;
+}
+
+export function BrandMark() {
+  const colors = useColors();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-      <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "700", letterSpacing: 1.4 }}>TEMA</Text>
+    <View style={{ alignItems: "center", gap: 14 }}>
       <View
-        accessibilityRole="radiogroup"
         style={{
-          flexDirection: "row",
+          width: 168,
+          height: 168,
+          borderRadius: 32,
+          overflow: "hidden",
+          backgroundColor: "#020203",
           borderWidth: 1,
           borderColor: colors.line,
-          backgroundColor: colors.card,
-          borderRadius: 999,
-          padding: 2,
+          shadowColor: "#1C1916",
+          shadowOpacity: 0.16,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 6,
         }}
       >
-        {(
-          [
-            ["light", "Açık"],
-            ["dark", "Koyu"],
-          ] as const
-        ).map(([value, label]) => {
-          const selected = theme === value;
-          return (
-            <Pressable
-              key={value}
-              accessibilityRole="radio"
-              accessibilityLabel={value === "light" ? "Açık tema" : "Koyu tema"}
-              accessibilityState={{ selected }}
-              onPress={() => setTheme(value)}
-              style={{
-                borderRadius: 999,
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                backgroundColor: selected ? colors.metal : "transparent",
-              }}
-            >
-              <Text style={{ color: selected ? colors.onMetal : colors.muted, fontWeight: "700", fontSize: 13 }}>{label}</Text>
-            </Pressable>
-          );
-        })}
+        <Image source={require("../assets/icon.png")} style={{ width: 168, height: 168 }} accessibilityLabel="Berberimrandevu logosu" />
       </View>
+      <Text
+        style={{
+          color: colors.ink,
+          fontFamily: headingFontBold,
+          fontSize: 40,
+          lineHeight: 46,
+          textAlign: "center",
+        }}
+      >
+        Berberimrandevu
+      </Text>
     </View>
+  );
+}
+
+export function FormScroll({
+  children,
+  contentContainerStyle,
+  refreshControl,
+  center,
+}: {
+  children: ReactNode;
+  contentContainerStyle?: StyleProp<ViewStyle>;
+  refreshControl?: ReactElement;
+  center?: boolean;
+}) {
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: LIGHT_BACKGROUND }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        refreshControl={refreshControl}
+        contentContainerStyle={[{ flexGrow: 1, paddingBottom: 48 }, center ? { justifyContent: "center" } : null, contentContainerStyle]}
+      >
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+export function RememberToggle({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      onPress={() => onChange(!checked)}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        marginTop: 4,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <View
+        style={{
+          width: 22,
+          height: 22,
+          borderRadius: 6,
+          borderWidth: 1,
+          borderColor: checked ? colors.metalDeep : colors.line,
+          backgroundColor: checked ? colors.metal : colors.card,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {checked ? <Text style={{ color: colors.onMetal, fontWeight: "800" }}>✓</Text> : null}
+      </View>
+      <Text style={{ color: colors.ink, fontWeight: "600" }}>Beni hatırla</Text>
+    </Pressable>
   );
 }
 

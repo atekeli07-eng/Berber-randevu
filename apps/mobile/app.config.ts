@@ -11,8 +11,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: "portrait",
   icon: "./assets/icon.png",
   scheme: "berberimrandevu",
-  userInterfaceStyle: "automatic",
-  backgroundColor: "#020203",
+  userInterfaceStyle: "light",
+  backgroundColor: "#F6F3EE",
   primaryColor: "#C6A468",
   ios: {
     bundleIdentifier: "com.berberimrandevu.app",
@@ -24,11 +24,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ITSAppUsesNonExemptEncryption: false,
       NSPhotoLibraryUsageDescription: "Salon logosu ve kapak görseli seçmek için fotoğraf arşivi kullanılır.",
       NSCalendarsUsageDescription: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
+      NSCalendarsFullAccessUsageDescription: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
+      UIUserInterfaceStyle: "Light",
     },
   },
   android: {
     package: "com.berberimrandevu.app",
     versionCode: 1,
+    softwareKeyboardLayoutMode: "resize",
+    permissions: ["READ_CALENDAR", "WRITE_CALENDAR"],
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundImage: "./assets/adaptive-icon-background.png",
@@ -57,7 +61,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-splash-screen",
       {
         image: "./assets/splash-icon.png",
-        backgroundColor: "#020203",
+        backgroundColor: "#F6F3EE",
         imageWidth: 280,
       },
     ],

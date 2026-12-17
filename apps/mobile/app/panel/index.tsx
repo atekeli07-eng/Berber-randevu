@@ -20,7 +20,7 @@ import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
 import { headingFont } from "@/src/fonts";
 import { ScreenTitle, ThemeSwitch } from "@/src/ui";
-import type { DayOff, Salon, Staff, WorkingHour } from "@berber/shared";
+import type { DayOff, Salon, Staff, StaffBlockedHour, WorkingHour } from "@berber/shared";
 
 export default function TodayScreen() {
   const router = useRouter();
@@ -32,6 +32,7 @@ export default function TodayScreen() {
   const [staff, setStaff] = useState<Staff[]>([]);
   const [hours, setHours] = useState<WorkingHour[]>([]);
   const [daysOff, setDaysOff] = useState<DayOff[]>([]);
+  const [blocks, setBlocks] = useState<StaffBlockedHour[]>([]);
   const [appointments, setAppointments] = useState<MobileAppointment[]>([]);
   const [staffId, setStaffId] = useState<string>("all");
 
@@ -44,6 +45,7 @@ export default function TodayScreen() {
       setStaff(graph.staff);
       setHours(graph.workingHours);
       setDaysOff(graph.daysOff);
+      setBlocks(graph.blockedHours);
       setAppointments(rows);
       setError(null);
     } catch (caught) {
@@ -69,6 +71,9 @@ export default function TodayScreen() {
             .filter((row) => row.staff_id === selected.id)
             .map((row) => ({ dayOfWeek: row.day_of_week, startMinute: row.start_minute, endMinute: row.end_minute })),
           dayOff: daysOff.some((row) => row.staff_id === selected.id && row.off_date === todayInSalon(salon)),
+          blockedIntervals: blocks
+            .filter((row) => row.staff_id === selected.id && row.block_date === todayInSalon(salon))
+            .map((row) => ({ startMinute: row.start_minute, endMinute: row.end_minute })),
           busy: appointments
             .filter((item) => item.staffId === selected.id && item.status !== "cancelled")
             .map((item) => ({ startsAt: new Date(item.startsAt), endsAt: new Date(item.endsAt) })),
@@ -107,6 +112,9 @@ export default function TodayScreen() {
                     .filter((row) => row.staff_id === person.id)
                     .map((row) => ({ dayOfWeek: row.day_of_week, startMinute: row.start_minute, endMinute: row.end_minute })),
                   dayOff: daysOff.some((row) => row.staff_id === person.id && row.off_date === todayInSalon(salon)),
+                  blockedIntervals: blocks
+                    .filter((row) => row.staff_id === person.id && row.block_date === todayInSalon(salon))
+                    .map((row) => ({ startMinute: row.start_minute, endMinute: row.end_minute })),
                   busy: appointments
                     .filter((item) => item.staffId === person.id && item.status !== "cancelled")
                     .map((item) => ({ startsAt: new Date(item.startsAt), endsAt: new Date(item.endsAt) })),
@@ -204,9 +212,9 @@ function createStyles(colors: Palette) {
     content: { padding: 20, gap: 12, paddingBottom: 32 },
     chips: { gap: 8 },
     chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
-    chipOn: { backgroundColor: colors.bark, borderColor: colors.metal },
+    chipOn: { backgroundColor: colors.metal, borderColor: colors.metalDeep },
     chipText: { color: colors.ink, fontWeight: "600" },
-    chipTextOn: { color: colors.onDark },
+    chipTextOn: { color: colors.onMetal },
     card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 4 },
     time: { fontSize: 22, fontWeight: "600", color: colors.ink },
     name: { fontSize: 16, fontWeight: "700", color: colors.ink },

@@ -1,14 +1,14 @@
 import { normalizeReferralCode, resolveSalonImage } from "@berber/shared";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
 import { headingFont } from "@/src/fonts";
 import { lookupReferral, registerCustomer, type ReferralSalon } from "@/src/customer";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
-import { ActionButton, ThemeSwitch } from "@/src/ui";
+import { ActionButton, FormScroll } from "@/src/ui";
 
 export default function CustomerSignup() {
   const { session } = useAuth();
@@ -73,8 +73,7 @@ export default function CustomerSignup() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.body}>
-        <ThemeSwitch />
+      <FormScroll contentContainerStyle={styles.body}>
         <Text style={styles.title}>Randevu almak istiyorum</Text>
         <Text style={styles.muted}>Salonun 6 haneli kodunu girin. Kod doğruysa salonun adı görünür.</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -108,7 +107,7 @@ export default function CustomerSignup() {
         <Text style={styles.link} onPress={() => router.push("/musteri/giris")}>
           Hesabım var, giriş yap
         </Text>
-      </ScrollView>
+      </FormScroll>
     </SafeAreaView>
   );
 }
@@ -134,7 +133,7 @@ function createStyles(colors: Palette) {
     },
     salon: { gap: 8, marginTop: 8 },
     logo: { width: 88, height: 88, borderRadius: 44, alignSelf: "center" },
-    logoFallback: { width: 88, height: 88, borderRadius: 44, alignSelf: "center", backgroundColor: "#020203", alignItems: "center", justifyContent: "center" },
+    logoFallback: { width: 88, height: 88, borderRadius: 44, alignSelf: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
     logoLetter: { color: colors.metal, fontSize: 36, fontFamily: headingFont },
     salonName: { color: colors.metal, fontSize: 28, fontFamily: headingFont, textAlign: "center" },
     link: { color: colors.clay, fontWeight: "700", textAlign: "center", marginTop: 8 },

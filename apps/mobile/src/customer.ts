@@ -38,6 +38,7 @@ export type CustomerAppointment = {
   serviceName: string;
   staffName: string;
   salonName: string;
+  salonAddress: string;
   timezone: string;
   cutoffHours: number;
   serviceId: string | null;
@@ -189,13 +190,23 @@ export async function loadMyAppointments(): Promise<CustomerAppointment[]> {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from("appointments")
-    .select("id, starts_at, ends_at, status, service:services(id, name), staff:staff(id, name), salon:salons(name, slug, timezone, cancellation_cutoff_hours)")
+    .select("id, starts_at, ends_at, status, service:services(id, name), staff:staff(id, name), salon:salons(name, slug, timezone, cancellation_cutoff_hours, address, district, city, phone)")
+    .neq("status", "cancelled")
     .order("starts_at", { ascending: false });
   if (error) throw new Error(translateError(error));
   return ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
     const service = one(row.service) as { id?: string; name?: string } | null;
     const staff = one(row.staff) as { id?: string; name?: string } | null;
-    const salon = one(row.salon) as { name?: string; slug?: string; timezone?: string; cancellation_cutoff_hours?: number } | null;
+    const salon = one(row.salon) as {
+      name?: string;
+      slug?: string;
+      timezone?: string;
+      cancellation_cutoff_hours?: number;
+      address?: string | null;
+      district?: string | null;
+      city?: string | null;
+      phone?: string | null;
+    } | null;
     return {
       id: String(row.id),
       startsAt: String(row.starts_at),
@@ -204,6 +215,7 @@ export async function loadMyAppointments(): Promise<CustomerAppointment[]> {
       serviceName: service?.name ?? "Hizmet",
       staffName: staff?.name ?? "Berber",
       salonName: salon?.name ?? "Salon",
+      salonAddress: [salon?.address, salon?.district, salon?.city].map((part) => part?.trim()).filter(Boolean).join(", "),
       timezone: String(salon?.timezone ?? "Europe/Istanbul"),
       cutoffHours: Number(salon?.cancellation_cutoff_hours ?? 3),
       serviceId: service?.id ? String(service.id) : null,
@@ -211,6 +223,21 @@ export async function loadMyAppointments(): Promise<CustomerAppointment[]> {
       salonSlug: String(salon?.slug ?? ""),
     };
   });
+}
+
+export async function rescheduleMyAppointment(input: {
+  id: string;
+  staffId: string;
+  serviceId: string;
+  startsAt: string;
+}): Promise<void> {
+  const { error } = await getSupabase().rpc("reschedule_my_appointment", {
+    p_id: input.id,
+    p_staff_id: input.staffId,
+    p_service_id: input.serviceId,
+    p_starts_at: input.startsAt,
+  });
+  if (error) throw new Error(translateError(error));
 }
 
 export async function cancelMyAppointment(id: string): Promise<void> {

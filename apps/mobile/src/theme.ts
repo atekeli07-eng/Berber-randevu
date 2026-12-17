@@ -20,24 +20,26 @@ export type Palette = {
 
 export const THEME_STORAGE_KEY = "berberimrandevu-theme";
 
-/** Light theme: logo silver field, black type, metallic gold actions. */
+/** Tek açık tema: sıcak kırık beyaz zemin, beyaz kart, koyu yazı, altın vurgu. */
 export const lightColors: Palette = {
-  ink: "#020203",
-  paper: "#E6E5E5",
-  card: "#F7F6F5",
-  line: "#D4D2D0",
-  muted: "#5C5956",
-  bark: "#020203",
-  clay: "#6B5228",
+  ink: "#1C1916",
+  paper: "#F6F3EE",
+  card: "#FFFFFF",
+  line: "#E6E0D6",
+  muted: "#6F675E",
+  bark: "#8C6A32",
+  clay: "#8C6A32",
   metal: "#C6A468",
   metalDeep: "#A88848",
-  onMetal: "#020203",
-  onDark: "#E6E5E5",
-  gold: "#6B5228",
-  good: "#1A6B43",
+  onMetal: "#1C1916",
+  onDark: "#FFFFFF",
+  gold: "#8C6A32",
+  good: "#1F7A4D",
   bad: "#8D2E2E",
   badSolid: "#8A3030",
 };
+
+export const LIGHT_BACKGROUND = lightColors.paper;
 
 /** Dark theme: logo black field, silver type, the same gold. */
 export const darkColors: Palette = {

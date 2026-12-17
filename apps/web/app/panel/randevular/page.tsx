@@ -4,6 +4,7 @@ import {
   type DayOff,
   type Service,
   type Staff,
+  type StaffBlockedHour,
   type WorkingHour,
 } from "@berber/shared";
 import { AppointmentsBoard } from "@/components/appointments-board";
@@ -27,6 +28,7 @@ export default async function AppointmentsPage({
     .from("appointments")
     .select("*, staff(name), services(name)")
     .eq("salon_id", salon.id)
+    .neq("status", "cancelled")
     .gte("starts_at", bounds.start.toISOString())
     .lt("starts_at", bounds.end.toISOString())
     .order("starts_at");
@@ -38,15 +40,17 @@ export default async function AppointmentsPage({
   ]);
   const staff = ((staffRows ?? []) as Staff[]).filter((person) => role === "owner" || person.id === staffId);
   const staffIds = staff.map((person) => person.id);
-  const [{ data: hourRows }, { data: offRows }] =
+  const [{ data: hourRows }, { data: offRows }, { data: blockRows }] =
     staffIds.length === 0
-      ? [{ data: [] }, { data: [] }]
+      ? [{ data: [] }, { data: [] }, { data: [] }]
       : await Promise.all([
           supabase.from("working_hours").select("*").in("staff_id", staffIds),
           supabase.from("days_off").select("*").in("staff_id", staffIds).eq("off_date", date),
+          supabase.from("staff_blocked_hours").select("*").in("staff_id", staffIds).eq("block_date", date),
         ]);
   const hours = (hourRows ?? []) as WorkingHour[];
   const offs = (offRows ?? []) as DayOff[];
+  const blocked = (blockRows ?? []) as StaffBlockedHour[];
 
   return (
     <AppointmentsBoard
@@ -55,6 +59,7 @@ export default async function AppointmentsPage({
       services={(serviceRows ?? []) as Service[]}
       workingHours={hours}
       daysOff={offs}
+      blockedHours={blocked}
       appointments={(appointmentRows ?? []).map((row) => toAgendaItem(row as Record<string, unknown>))}
       date={date}
     />

@@ -108,13 +108,13 @@ export default function MobilePreview() {
         <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Müşteri kodu</Text>
         <Text style={{ color: colors.metal, fontSize: 28, letterSpacing: 4, fontWeight: "700" }}>K7NP3Q</Text>
         <Text style={{ color: colors.muted }}>Müşteri bu kodu uygulamaya yazar veya QR’ı okutur.</Text>
-        <View style={{ backgroundColor: "#020203", borderRadius: 24, borderWidth: 2, borderColor: "#C6A468", padding: 20, gap: 8 }}>
-          <Text style={{ color: "#C6A468", letterSpacing: 2, fontSize: 12 }}>BERBER & KUAFÖR</Text>
-          <Text style={{ color: "#C6A468", letterSpacing: 1.6, fontSize: 11 }}>ONLINE RANDEVU</Text>
-          <Text style={{ color: "#E6E5E5", fontSize: 34, fontFamily: headingFont }}>Sakal & Makas</Text>
+        <View style={{ backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.line, padding: 20, gap: 8 }}>
+          <Text style={{ color: colors.gold, letterSpacing: 2, fontSize: 12 }}>BERBER & KUAFÖR</Text>
+          <Text style={{ color: colors.gold, letterSpacing: 1.6, fontSize: 11 }}>ONLINE RANDEVU</Text>
+          <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Sakal & Makas</Text>
           <QrMark text="https://berberimrandevu.example/k/K7NP3Q" />
-          <Text style={{ color: "#C6A468", fontSize: 22, letterSpacing: 3 }}>K7NP3Q</Text>
-          <Text style={{ color: "#E6E5E5" }}>Berberimrandevu</Text>
+          <Text style={{ color: colors.gold, fontSize: 22, letterSpacing: 3 }}>K7NP3Q</Text>
+          <Text style={{ color: colors.ink }}>Berberimrandevu</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

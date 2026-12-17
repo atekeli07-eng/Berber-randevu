@@ -13,6 +13,7 @@ export default async function PanelHome() {
     .from("appointments")
     .select("*, staff(name), services(name)")
     .eq("salon_id", salon.id)
+    .neq("status", "cancelled")
     .gte("starts_at", bounds.start.toISOString())
     .lt("starts_at", bounds.end.toISOString())
     .order("starts_at");
@@ -30,12 +31,14 @@ export default async function PanelHome() {
   const ids = activeIds.length > 0 ? activeIds : staffIds;
   let freeSlots = 0;
   if (ids.length > 0) {
-    const [{ data: hourRows }, { data: offRows }] = await Promise.all([
+    const [{ data: hourRows }, { data: offRows }, { data: blockRows }] = await Promise.all([
       supabase.from("working_hours").select("staff_id, day_of_week, start_minute, end_minute").in("staff_id", ids),
       supabase.from("days_off").select("staff_id, off_date").in("staff_id", ids).eq("off_date", today),
+      supabase.from("staff_blocked_hours").select("staff_id, block_date, start_minute, end_minute").in("staff_id", ids).eq("block_date", today),
     ]);
     const hours = (hourRows ?? []) as Array<{ staff_id: string; day_of_week: number; start_minute: number; end_minute: number }>;
     const off = new Set((offRows ?? []).map((row) => String((row as { staff_id: string }).staff_id)));
+    const blocks = (blockRows ?? []) as Array<{ staff_id: string; start_minute: number; end_minute: number }>;
     freeSlots = ids.reduce((sum, id) => {
       return (
         sum +
@@ -47,6 +50,9 @@ export default async function PanelHome() {
             .filter((row) => row.staff_id === id)
             .map((row) => ({ dayOfWeek: row.day_of_week, startMinute: row.start_minute, endMinute: row.end_minute })),
           dayOff: off.has(id),
+          blockedIntervals: blocks
+            .filter((row) => row.staff_id === id)
+            .map((row) => ({ startMinute: row.start_minute, endMinute: row.end_minute })),
           busy: todayItems
             .filter((item) => item.staffId === id && item.status !== "cancelled")
             .map((item) => ({ startsAt: new Date(item.startsAt), endsAt: new Date(item.endsAt) })),

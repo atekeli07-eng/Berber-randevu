@@ -73,6 +73,16 @@ export type DayOff = {
   reason: string | null;
 };
 
+/** Belirli bir gündeki kısmi kapalı aralık. Dakikalar salon yerel saatindedir. */
+export type StaffBlockedHour = {
+  id: string;
+  staff_id: string;
+  block_date: string;
+  start_minute: number;
+  end_minute: number;
+  reason: string | null;
+};
+
 export type Appointment = {
   id: string;
   salon_id: string;
@@ -99,6 +109,12 @@ export type WorkingInterval = {
 export type BusyRange = {
   startsAt: Date;
   endsAt: Date;
+};
+
+/** Seçilen günde denk gelen kısmi kapalı aralık. Gün içi dakika, [başlangıç, bitiş). */
+export type BlockedInterval = {
+  startMinute: number;
+  endMinute: number;
 };
 
 export type TimeSlot = {

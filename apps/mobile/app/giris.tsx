@@ -1,13 +1,14 @@
 import { isValidEmail, translateAuthError } from "@berber/shared";
 import { Redirect, useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { StyleSheet, Text, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
+import { readRememberedEmail, readRememberMe, writeRememberMe } from "@/src/remember";
 import { getSupabase } from "@/src/supabase";
 import { useColors } from "@/src/theme-context";
 import type { Palette } from "@/src/theme";
-import { ActionButton, ScreenTitle, ThemeSwitch } from "@/src/ui";
+import { ActionButton, BrandMark, FormScroll, RememberToggle, ScreenTitle } from "@/src/ui";
 
 export default function LoginScreen() {
   const { session, configError } = useAuth();
@@ -16,8 +17,16 @@ export default function LoginScreen() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      setRemember(await readRememberMe());
+      setEmail(await readRememberedEmail());
+    })();
+  }, []);
 
   if (session) return <Redirect href="/" />;
 
@@ -29,6 +38,7 @@ export default function LoginScreen() {
     setPending(true);
     setError(null);
     try {
+      await writeRememberMe(remember, email);
       const supabase = getSupabase();
       const { error: signError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
@@ -38,6 +48,7 @@ export default function LoginScreen() {
         setError(translateAuthError(signError));
         return;
       }
+      setPassword("");
       router.replace("/");
     } catch (caught) {
       setError(translateAuthError(caught));
@@ -48,27 +59,39 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.body}>
-        <ThemeSwitch />
-        <Text style={styles.brand}>Berberimrandevu</Text>
-        <ScreenTitle title="Panele gir" kicker="SALON SAHİBİ" />
+      <FormScroll center contentContainerStyle={styles.body}>
+        <BrandMark />
+        <ScreenTitle title="Panele gir" kicker="SALON GİRİŞİ" />
         {configError ? <Text style={styles.error}>{configError}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>E-posta</Text>
         <TextInput
           style={styles.input}
           autoCapitalize="none"
+          autoComplete="email"
           keyboardType="email-address"
           value={email}
           onChangeText={setEmail}
+          placeholder="ad@salon.com"
+          placeholderTextColor={colors.muted}
         />
         <Text style={styles.label}>Şifre</Text>
-        <TextInput style={styles.input} secureTextEntry value={password} onChangeText={setPassword} />
+        <TextInput
+          style={styles.input}
+          secureTextEntry
+          autoComplete="current-password"
+          value={password}
+          onChangeText={setPassword}
+        />
+        <RememberToggle checked={remember} onChange={setRemember} />
         <ActionButton label={pending ? "Giriliyor…" : "Giriş yap"} onPress={submit} disabled={pending || Boolean(configError)} />
-        <Text style={styles.hint} onPress={() => router.push("/baslangic")}>
-          Müşteriler salon koduyla bu uygulamadan veya web’den randevu alır. Hesapsız randevu, salonun bağlantısından da yazılır. Bu ekran salon sahibi içindir.
+        <Text style={styles.link} onPress={() => router.push("/kayit")}>
+          Salonunuz yok mu? Salon kaydı
         </Text>
-      </View>
+        <Text style={styles.hint} onPress={() => router.push("/baslangic")}>
+          Müşteriler salon koduyla randevu alır. Bu ekran salon sahibi içindir.
+        </Text>
+      </FormScroll>
     </SafeAreaView>
   );
 }
@@ -76,8 +99,7 @@ export default function LoginScreen() {
 function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
-    body: { padding: 24, gap: 8 },
-    brand: { fontSize: 22, fontWeight: "700", marginBottom: 12, color: colors.ink },
+    body: { paddingHorizontal: 24, paddingVertical: 28, gap: 8 },
     label: { marginTop: 8, fontWeight: "600", color: colors.ink },
     input: {
       backgroundColor: colors.card,
@@ -90,6 +112,7 @@ function createStyles(colors: Palette) {
       color: colors.ink,
     },
     error: { color: colors.bad, marginBottom: 8 },
-    hint: { color: colors.muted, marginTop: 16, lineHeight: 20 },
+    link: { color: colors.clay, fontWeight: "700", textAlign: "center", marginTop: 12 },
+    hint: { color: colors.muted, marginTop: 8, lineHeight: 20, textAlign: "center" },
   });
 }

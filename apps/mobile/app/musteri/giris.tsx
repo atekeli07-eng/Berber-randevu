@@ -1,13 +1,14 @@
 import { Redirect, useRouter } from "expo-router";
-import { useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { StyleSheet, Text, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
 import { headingFont } from "@/src/fonts";
 import { signInCustomer } from "@/src/customer";
+import { readRememberMe, writeRememberMe } from "@/src/remember";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
-import { ActionButton, ThemeSwitch } from "@/src/ui";
+import { ActionButton, BrandMark, FormScroll, RememberToggle } from "@/src/ui";
 
 export default function CustomerLogin() {
   const { session } = useAuth();
@@ -18,12 +19,17 @@ export default function CustomerLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [remember, setRemember] = useState(true);
+  useEffect(() => {
+    void readRememberMe().then(setRemember);
+  }, []);
   if (session) return <Redirect href="/" />;
 
   async function submit() {
     setPending(true);
     setError(null);
     try {
+      await writeRememberMe(remember);
       await signInCustomer(phone, password);
       router.replace("/musteri");
     } catch (caught) {
@@ -35,8 +41,8 @@ export default function CustomerLogin() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.body}>
-        <ThemeSwitch />
+      <FormScroll center contentContainerStyle={styles.body}>
+        <BrandMark />
         <Text style={styles.title}>Müşteri girişi</Text>
         <Text style={styles.muted}>Telefon ve kayıtta belirlediğiniz şifre.</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -44,11 +50,12 @@ export default function CustomerLogin() {
         <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
         <Text style={styles.label}>Şifre</Text>
         <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry />
+        <RememberToggle checked={remember} onChange={setRemember} />
         <ActionButton label={pending ? "Giriliyor…" : "Giriş yap"} onPress={() => void submit()} disabled={pending} />
         <Text style={styles.link} onPress={() => router.push("/musteri/kayit")}>
           Kodum var, kayıt ol
         </Text>
-      </View>
+      </FormScroll>
     </SafeAreaView>
   );
 }
@@ -56,7 +63,7 @@ export default function CustomerLogin() {
 function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
-    body: { padding: 24, gap: 10 },
+    body: { paddingHorizontal: 24, paddingVertical: 28, gap: 10 },
     title: { color: colors.ink, fontSize: 34, fontFamily: headingFont },
     muted: { color: colors.muted },
     error: { color: colors.bad },

@@ -25,7 +25,7 @@ function relatedName(value: unknown): string {
 export function toAgendaItem(row: Record<string, unknown>): AgendaItem {
   const status = row.status;
   const safeStatus: AppointmentStatus =
-    status === "done" || status === "cancelled" || status === "booked" ? status : "booked";
+    status === "done" || status === "cancelled" || status === "booked" || status === "blocked" ? status : "booked";
   return {
     id: String(row.id),
     customerName: String(row.customer_name ?? ""),

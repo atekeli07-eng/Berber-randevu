@@ -42,6 +42,7 @@ export function translateError(error: unknown): string {
   }
   if (message.includes("days_off_staff_id_off_date")) return "Bu gün zaten izinli görünüyor.";
   if (message.includes("working_hours_no_overlap")) return "Çalışma saatleri birbiriyle çakışıyor.";
+  if (message.includes("staff_blocked_hours_no_overlap")) return "Bu kapalı aralık başka bir aralıkla çakışıyor.";
   if (message.includes("services_duration")) return "Süre 5 ile 480 dakika arasında tam sayı olmalı.";
   if (message.includes("violates foreign key") && message.toLowerCase().includes("staff")) {
     return "Randevusu olan personel silinemez. Pasife alın.";

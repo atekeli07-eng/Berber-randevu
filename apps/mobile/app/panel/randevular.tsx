@@ -1,17 +1,18 @@
 import { addCalendarDays, formatDayHeading, formatSlotTime, formatTurkishMobile } from "@berber/shared";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAppointments, loadSalonGraph, todayInSalon, type MobileAppointment } from "@/src/data";
 import { DeskForm } from "@/src/desk-form";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
-import { ScreenTitle, ThemeSwitch } from "@/src/ui";
+import { FormScroll, ScreenTitle } from "@/src/ui";
 import type { Salon } from "@berber/shared";
 
 export default function AppointmentsScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ ad?: string; tel?: string }>();
   const colors = useColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [salon, setSalon] = useState<Salon | null>(null);
@@ -20,6 +21,8 @@ export default function AppointmentsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const dateRef = useRef<string | null>(null);
+  const initialName = typeof params.ad === "string" ? params.ad : "";
+  const initialPhone = typeof params.tel === "string" ? params.tel : "";
 
   const load = useCallback(async (nextDate?: string) => {
     try {
@@ -42,9 +45,11 @@ export default function AppointmentsScreen() {
     }, [load]),
   );
 
+  const today = salon ? todayInSalon(salon) : null;
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScrollView
+      <FormScroll
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
@@ -59,18 +64,21 @@ export default function AppointmentsScreen() {
           />
         }
       >
-        <ThemeSwitch />
         <ScreenTitle title="Randevular" kicker={date && salon ? formatDayHeading(date, salon.timezone) : "GÜN"} />
         <View style={styles.row}>
-          <Pressable onPress={() => date && load(addCalendarDays(date, -1))}><Text style={styles.link}>Önceki gün</Text></Pressable>
-          <Pressable onPress={() => salon && load(todayInSalon(salon))}><Text style={styles.link}>Bugün</Text></Pressable>
-          <Pressable onPress={() => date && load(addCalendarDays(date, 1))}><Text style={styles.link}>Sonraki gün</Text></Pressable>
+          <DayNav label="Önceki gün" active={false} onPress={() => date && void load(addCalendarDays(date, -1))} />
+          <DayNav label="Bugün" active={Boolean(today && date === today)} onPress={() => salon && void load(todayInSalon(salon))} />
+          <DayNav label="Sonraki gün" active={false} onPress={() => date && void load(addCalendarDays(date, 1))} />
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {rows.length === 0 ? <Text style={styles.muted}>Bu günde randevu yok.</Text> : null}
-        <DeskForm onChanged={() => void load()} />
+        <DeskForm initialName={initialName} initialPhone={initialPhone} onChanged={() => void load()} />
         {rows.map((item) => (
-          <Pressable key={item.id} style={styles.card} onPress={() => router.push(`/panel/randevu/${item.id}`)}>
+          <Pressable
+            key={item.id}
+            onPress={() => router.push(`/panel/randevu/${item.id}`)}
+            style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+          >
             <Text style={styles.time}>
               {salon ? formatSlotTime(new Date(item.startsAt), salon.timezone) : ""} · {item.customerName}
             </Text>
@@ -84,18 +92,42 @@ export default function AppointmentsScreen() {
             </Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </FormScroll>
     </SafeAreaView>
+  );
+}
+
+function DayNav({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}>
+      {({ pressed }) => (
+        <View
+          style={{
+            borderRadius: 999,
+            borderWidth: 1,
+            borderColor: active ? colors.metalDeep : colors.line,
+            backgroundColor: active ? colors.metal : pressed ? "#E7D7B4" : colors.card,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            transform: [{ scale: pressed ? 0.96 : 1 }],
+            opacity: pressed ? 0.8 : 1,
+          }}
+        >
+          <Text style={{ color: active ? colors.onMetal : colors.clay, fontWeight: "700" }}>{label}</Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
 function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
-    content: { padding: 20, gap: 12, paddingBottom: 32 },
-    row: { flexDirection: "row", justifyContent: "space-between" },
-    link: { color: colors.clay, fontWeight: "700" },
+    content: { padding: 20, gap: 12 },
+    row: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
     card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 4 },
+    cardPressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },
     time: { fontSize: 16, fontWeight: "700", color: colors.ink },
     muted: { color: colors.muted },
     status: { color: colors.gold, fontWeight: "700", marginTop: 4 },

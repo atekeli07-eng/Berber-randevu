@@ -1,13 +1,13 @@
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { deleteCustomerAccount, linkSalon, loadCustomer } from "@/src/customer";
 import { headingFont } from "@/src/fonts";
 import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
-import { ActionButton, ThemeSwitch } from "@/src/ui";
+import { ActionButton, FormScroll } from "@/src/ui";
 
 export default function CustomerAccount() {
   const colors = useColors();
@@ -56,8 +56,7 @@ export default function CustomerAccount() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.body}>
-        <ThemeSwitch />
+      <FormScroll contentContainerStyle={styles.body}>
         <Text style={styles.title}>Hesap</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {info ? <Text style={styles.info}>{info}</Text> : null}
@@ -75,7 +74,7 @@ export default function CustomerAccount() {
             void getSupabase().auth.signOut().then(() => router.replace("/baslangic"));
           }}
         />
-      </View>
+      </FormScroll>
     </SafeAreaView>
   );
 }

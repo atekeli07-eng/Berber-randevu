@@ -51,7 +51,7 @@ export default async function CustomerHomePage() {
       <AddSalon />
       <h2 className="mt-8 font-serif text-3xl font-semibold">Randevularım</h2>
       <ul className="mt-2 space-y-3">
-        {((rows ?? []) as Array<Record<string, unknown>>).map((row) => {
+        {((rows ?? []) as Array<Record<string, unknown>>).filter((row) => String(row.status) !== "cancelled").map((row) => {
           const service = one(row.service);
           const staff = one(row.staff);
           const salon = one(row.salon);
@@ -77,7 +77,9 @@ export default async function CustomerHomePage() {
             </li>
           );
         })}
-        {(rows ?? []).length === 0 ? <li className="text-sm text-muted">Kayıtlı randevunuz yok.</li> : null}
+        {((rows ?? []) as Array<Record<string, unknown>>).filter((row) => String(row.status) !== "cancelled").length === 0 ? (
+          <li className="text-sm text-muted">Kayıtlı randevunuz yok.</li>
+        ) : null}
       </ul>
       <CustomerSignOut />
     </main>

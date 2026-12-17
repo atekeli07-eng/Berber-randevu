@@ -90,6 +90,27 @@ describe("getAvailableSlots", () => {
     expect(labels).not.toContain(iso(16 * 60 + 15));
   });
 
+  it("öğle arası kısmi kapalı aralığı slotları kapatır", () => {
+    const slots = getAvailableSlots({
+      date: DATE,
+      timeZone: TZ,
+      durationMinutes: 30,
+      workingHours: hours(11, 15),
+      dayOff: false,
+      busy: [],
+      blockedIntervals: [{ startMinute: 12 * 60, endMinute: 14 * 60 }],
+      now: NOW,
+    });
+    const labels = slots.map((slot) => slot.startsAt.toISOString());
+    expect(labels).toContain(iso(11 * 60));
+    expect(labels).toContain(iso(11 * 60 + 15));
+    expect(labels).not.toContain(iso(11 * 60 + 45));
+    expect(labels).not.toContain(iso(12 * 60));
+    expect(labels).not.toContain(iso(13 * 60 + 30));
+    expect(labels).toContain(iso(14 * 60));
+    expect(labels).not.toContain(iso(14 * 60 + 45));
+  });
+
   it("09:10 başlangıcı 09:15 ızgarasına yuvarlanır", () => {
     const slots = getAvailableSlots({
       date: DATE,
