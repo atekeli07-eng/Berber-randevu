@@ -4,11 +4,16 @@
   "private": true,
   "type": "module",
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
+  "react-native": "./src/index.ts",
+  "main": "./src/index.ts",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "react-native": "./src/index.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     }
