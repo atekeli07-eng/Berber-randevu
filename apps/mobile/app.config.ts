@@ -2,6 +2,11 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 
 const projectId = process.env.EAS_PROJECT_ID ?? "634355ec-5603-4efa-a2b7-073e67e9a0c5";
 
+/** src/theme.ts LIGHT_BACKGROUND. Expo yapılandırması TS modülü içe aktaramaz. */
+const LIGHT_BACKGROUND = "#F6F3EE";
+/** src/theme.ts BRAND_MARK_SIZE. Intro plakasıyla aynı dp. */
+const BRAND_MARK_SIZE = 168;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "Berberimrandevu",
@@ -12,7 +17,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: "./assets/icon.png",
   scheme: "berberimrandevu",
   userInterfaceStyle: "light",
-  backgroundColor: "#F6F3EE",
+  backgroundColor: LIGHT_BACKGROUND,
   primaryColor: "#C6A468",
   ios: {
     bundleIdentifier: "com.berberimrandevu.app",
@@ -60,9 +65,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-splash-screen",
       {
+        // SDK 58 yerel açılışı yalnızca bu eklentiden üretir; üst seviye splash anahtarı kalkmıştır.
         image: "./assets/splash-icon.png",
-        backgroundColor: "#F6F3EE",
-        imageWidth: 280,
+        backgroundColor: LIGHT_BACKGROUND,
+        imageWidth: BRAND_MARK_SIZE,
+        resizeMode: "contain",
+        ios: {
+          image: "./assets/splash-icon.png",
+          backgroundColor: LIGHT_BACKGROUND,
+          imageWidth: BRAND_MARK_SIZE,
+          resizeMode: "contain",
+        },
+        android: {
+          image: "./assets/splash-icon.png",
+          backgroundColor: LIGHT_BACKGROUND,
+          imageWidth: BRAND_MARK_SIZE,
+          resizeMode: "contain",
+        },
       },
     ],
   ],

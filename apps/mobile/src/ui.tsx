@@ -1,7 +1,7 @@
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import type { ReactElement, ReactNode } from "react";
 import { headingFont, headingFontBold } from "./fonts";
-import { LIGHT_BACKGROUND } from "./theme";
+import { BRAND_MARK_SIZE, LIGHT_BACKGROUND } from "./theme";
 import { useColors, useTheme } from "./theme-context";
 
 export function ScreenTitle({ kicker, title }: { kicker?: string; title: string }) {
@@ -21,28 +21,44 @@ export function ThemeSwitch() {
   return null;
 }
 
+/** Yerel açılış görseliyle aynı plaka. Gölge yalnızca ekran içi markada durur. */
+export function BrandPlate({ shadow = true }: { shadow?: boolean }) {
+  const colors = useColors();
+  return (
+    <View
+      style={{
+        width: BRAND_MARK_SIZE,
+        height: BRAND_MARK_SIZE,
+        borderRadius: 32,
+        overflow: "hidden",
+        backgroundColor: "#020203",
+        borderWidth: 1,
+        borderColor: colors.line,
+        ...(shadow
+          ? {
+              shadowColor: "#1C1916",
+              shadowOpacity: 0.16,
+              shadowRadius: 18,
+              shadowOffset: { width: 0, height: 8 },
+              elevation: 6,
+            }
+          : null),
+      }}
+    >
+      <Image
+        source={require("../assets/icon.png")}
+        style={{ width: BRAND_MARK_SIZE, height: BRAND_MARK_SIZE }}
+        accessibilityLabel="Berberimrandevu logosu"
+      />
+    </View>
+  );
+}
+
 export function BrandMark() {
   const colors = useColors();
   return (
     <View style={{ alignItems: "center", gap: 14 }}>
-      <View
-        style={{
-          width: 168,
-          height: 168,
-          borderRadius: 32,
-          overflow: "hidden",
-          backgroundColor: "#020203",
-          borderWidth: 1,
-          borderColor: colors.line,
-          shadowColor: "#1C1916",
-          shadowOpacity: 0.16,
-          shadowRadius: 18,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 6,
-        }}
-      >
-        <Image source={require("../assets/icon.png")} style={{ width: 168, height: 168 }} accessibilityLabel="Berberimrandevu logosu" />
-      </View>
+      <BrandPlate />
       <Text
         style={{
           color: colors.ink,
@@ -146,7 +162,7 @@ export function ActionButton({
         opacity: disabled ? 0.5 : 1,
       }}
     >
-      <Text style={{ color: textColor, fontWeight: "700" }}>{label}</Text>
+      <Text style={{ color: textColor, fontWeight: "700", textAlign: "center" }}>{label}</Text>
     </Pressable>
   );
 }

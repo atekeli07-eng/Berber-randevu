@@ -217,3 +217,37 @@ export function getBookingSlotGrid(input: {
     return { startsAt, endsAt, staffIds };
   });
 }
+
+export type BlockedRangeInput = {
+  startMinute: number;
+  endMinute: number;
+  /** Personelin o gündeki çalışma aralıkları. Aralıklar yarı açıktır: [başlangıç, bitiş). */
+  intervals: Array<{ startMinute: number; endMinute: number }>;
+  dayOff: boolean;
+};
+
+/**
+ * Salonun "Saati kapat" aralığı. `create_blocked_time` ile aynı sınırlar:
+ * bitiş başlangıçtan sonra, 15 dakikalık ızgara, 15–480 dakika ve tek bir çalışma aralığının içi.
+ */
+export function blockedRangeError(input: BlockedRangeInput): string | null {
+  if (input.dayOff) return "Bu gün personelin izin günü.";
+  if (input.intervals.length === 0) return "Bu gün çalışma saati yok.";
+  const { startMinute, endMinute } = input;
+  if (
+    !Number.isInteger(startMinute) ||
+    !Number.isInteger(endMinute) ||
+    startMinute % 15 !== 0 ||
+    endMinute % 15 !== 0
+  ) {
+    return "Saat 15 dakikalık aralıklara uymalı.";
+  }
+  if (endMinute <= startMinute) return "Bitiş, başlangıçtan sonra olmalı.";
+  const duration = endMinute - startMinute;
+  if (duration < 15 || duration > 480) return "Kapalı süre 15 ile 480 dakika arasında olmalı.";
+  const fits = input.intervals.some(
+    (interval) => interval.endMinute > interval.startMinute && interval.startMinute <= startMinute && interval.endMinute >= endMinute,
+  );
+  if (!fits) return "Kapalı aralık çalışma saatlerinin içinde olmalı.";
+  return null;
+}
