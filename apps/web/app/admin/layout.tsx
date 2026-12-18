@@ -28,10 +28,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="mb-4 flex justify-end md:hidden">
           <ThemeToggle />
         </div>
-        <nav className="mb-4 flex gap-3 text-sm font-semibold md:hidden">
+        <nav className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold md:hidden">
           <Link href="/admin">Özet</Link>
           <Link href="/admin/salonlar">Salonlar</Link>
           <Link href="/admin/ayarlar">Ayar</Link>
+          <Link href="/panel" className="font-medium text-muted">
+            Salon paneli
+          </Link>
         </nav>
         {children}
       </div>
