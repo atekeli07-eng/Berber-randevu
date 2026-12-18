@@ -26,11 +26,13 @@ export function PanelShell({
   salon,
   email,
   role = "owner",
+  platformAdmin = false,
   children,
 }: {
   salon: Pick<Salon, "name" | "slug" | "logo_path" | "updated_at">;
   email: string;
   role?: "owner" | "staff";
+  platformAdmin?: boolean;
   children: ReactNode;
 }) {
   const path = usePathname();
@@ -69,6 +71,14 @@ export function PanelShell({
               {link.label}
             </Link>
           ))}
+          {platformAdmin ? (
+            <Link
+              href="/admin"
+              className="mt-auto rounded-2xl border border-gold-bright/40 px-4 py-3 text-sm font-semibold text-gold-bright hover:bg-white/5"
+            >
+              Kurucu paneli
+            </Link>
+          ) : null}
         </nav>
         <div className="m-3 space-y-2">
           <ThemeToggle onDark />
@@ -79,6 +89,14 @@ export function PanelShell({
       </aside>
 
       <div className="mx-auto w-full max-w-5xl px-4 py-6 pb-28 md:px-8 md:pb-10">
+        {platformAdmin ? (
+          <Link
+            href="/admin"
+            className="mb-3 flex h-11 items-center justify-center rounded-full border border-gold-bright/40 bg-bark text-sm font-semibold text-gold-bright md:hidden"
+          >
+            Kurucu paneli
+          </Link>
+        ) : null}
         <div className="mb-4 flex justify-end md:hidden">
           <ThemeToggle />
         </div>

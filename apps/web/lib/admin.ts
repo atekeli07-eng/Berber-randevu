@@ -3,6 +3,13 @@ import { notFound, redirect } from "next/navigation";
 import { hasSupabaseEnv } from "./supabase/env";
 import { createClient } from "./supabase/server";
 
+type SupabaseServer = Awaited<ReturnType<typeof createClient>>;
+
+export async function isPlatformAdmin(supabase: SupabaseServer): Promise<boolean> {
+  const { data, error } = await supabase.rpc("is_platform_admin");
+  return error == null && data === true;
+}
+
 export type AdminDashboard = {
   total: number;
   trial: number;
@@ -50,8 +57,7 @@ export async function requireAdmin() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/giris");
-  const { data, error } = await supabase.rpc("is_platform_admin");
-  if (error || data !== true) notFound();
+  if (!(await isPlatformAdmin(supabase))) notFound();
   return { supabase, email: user.email ?? "" };
 }
 
