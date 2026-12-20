@@ -1,4 +1,4 @@
-import { formatReelDuration, resolveShowcaseMedia } from "@berber/shared";
+import { formatCommentCountTr, formatLikeCountTr, formatReelDuration, resolveShowcaseMedia } from "@berber/shared";
 import { useEvent } from "expo";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -16,7 +16,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "./auth";
 import { removeShowcaseMedia } from "./media";
 import { bookingHref, deletePost, togglePostLike, type FeedPost } from "./showcase";
-import { AuthorPill, ReportModal, SafetyMenu, SalonAvatar, confirmBlock, confirmDeleteOwn } from "./showcase-ui";
+import {
+  AuthorPill,
+  CommentsSheet,
+  LikersSheet,
+  ReportModal,
+  SafetyMenu,
+  SalonAvatar,
+  confirmBlock,
+  confirmDeleteOwn,
+  type ShowcaseAudience,
+} from "./showcase-ui";
 import { useColors } from "./theme-context";
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -28,6 +38,8 @@ export function ReelViewer({
   onChanged,
   onBlocked,
   onDeleted,
+  audience = "customer",
+  salonOwnerSalonId,
 }: {
   reels: FeedPost[];
   startId?: string | null;
@@ -35,6 +47,8 @@ export function ReelViewer({
   onChanged?: (next: FeedPost) => void;
   onBlocked?: (salonId: string) => void;
   onDeleted?: (postId: string) => void;
+  audience?: ShowcaseAudience;
+  salonOwnerSalonId?: string | null;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -88,6 +102,8 @@ export function ReelViewer({
             onChanged={onChanged}
             onBlocked={onBlocked}
             onDeleted={onDeleted}
+            audience={audience}
+            salonOwnerSalonId={salonOwnerSalonId}
           />
         )}
       />
@@ -107,6 +123,8 @@ function ReelPage({
   onChanged,
   onBlocked,
   onDeleted,
+  audience = "customer",
+  salonOwnerSalonId,
 }: {
   post: FeedPost;
   active: boolean;
@@ -119,12 +137,17 @@ function ReelPage({
   onChanged?: (next: FeedPost) => void;
   onBlocked?: (salonId: string) => void;
   onDeleted?: (postId: string) => void;
+  audience?: ShowcaseAudience;
+  salonOwnerSalonId?: string | null;
 }) {
   const colors = useColors();
   const router = useRouter();
   const { session } = useAuth();
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [likersOpen, setLikersOpen] = useState(false);
+  const salonView = audience === "salon";
   const customerShare = post.author_role === "customer";
   const displayName = customerShare ? post.author_display_name || "Müşteri" : post.salon.name;
   const mine = Boolean(session?.user.id && session.user.id === post.author_user_id);
@@ -169,7 +192,12 @@ function ReelPage({
       <View style={{ position: "absolute", right: 12, bottom: Math.max(bottomInset, 16) + 88, alignItems: "center", gap: 16 }}>
         <Pressable onPress={() => void like()} style={{ alignItems: "center", gap: 4 }}>
           <Text style={{ fontSize: 28, color: post.liked ? colors.bad : "#FFFFFF" }}>{post.liked ? "♥" : "♡"}</Text>
-          <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{post.likes_count}</Text>
+        </Pressable>
+        <Pressable onPress={() => setLikersOpen(true)} style={{ alignItems: "center" }}>
+          <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{formatLikeCountTr(post.likes_count)}</Text>
+        </Pressable>
+        <Pressable onPress={() => setCommentsOpen(true)} style={{ alignItems: "center", gap: 4 }}>
+          <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{formatCommentCountTr(post.comments_count)}</Text>
         </Pressable>
         <Pressable onPress={onToggleMute} style={{ backgroundColor: "rgba(28,25,22,0.55)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 8 }}>
           <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{muted ? "Sesi aç" : "Sesi kapat"}</Text>
@@ -190,7 +218,9 @@ function ReelPage({
         }}
       >
         <Pressable
-          onPress={() => router.push(`/musteri/salon/${post.salon.slug}`)}
+          onPress={() => {
+            if (!salonView) router.push(`/musteri/salon/${post.salon.slug}`);
+          }}
           style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
         >
           <SalonAvatar salon={post.salon} size={36} />
@@ -209,12 +239,14 @@ function ReelPage({
           {post.staffName ? <OverlayChip label={post.staffName} /> : null}
           {post.serviceName ? <OverlayChip label={post.serviceName} /> : null}
         </View>
-        <Pressable
-          onPress={() => router.push(bookingHref({ slug: post.salon.slug, serviceId: post.service_id, staffId: post.staff_id }))}
-          style={{ backgroundColor: colors.metal, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 12, alignItems: "center" }}
-        >
-          <Text style={{ color: colors.onMetal, fontWeight: "700" }}>Randevu al</Text>
-        </Pressable>
+        {salonView ? null : (
+          <Pressable
+            onPress={() => router.push(bookingHref({ slug: post.salon.slug, serviceId: post.service_id, staffId: post.staff_id }))}
+            style={{ backgroundColor: colors.metal, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 12, alignItems: "center" }}
+          >
+            <Text style={{ color: colors.onMetal, fontWeight: "700" }}>Randevu al</Text>
+          </Pressable>
+        )}
       </View>
 
       <SafetyMenu
@@ -249,6 +281,16 @@ function ReelPage({
         salonId={post.salon_id}
         onClose={() => setReport(false)}
       />
+      <CommentsSheet
+        post={post}
+        visible={commentsOpen}
+        salonOwnerSalonId={salonOwnerSalonId}
+        onClose={() => setCommentsOpen(false)}
+        onCountChange={(postId, commentsCount) => {
+          if (postId === post.id) onChanged?.({ ...post, comments_count: commentsCount });
+        }}
+      />
+      <LikersSheet post={post} visible={likersOpen} onClose={() => setLikersOpen(false)} />
     </View>
   );
 }

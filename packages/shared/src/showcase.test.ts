@@ -7,6 +7,9 @@ import {
   isShowcaseVideoPath,
   matchesShowcaseMediaFilter,
   matchesShowcaseQuery,
+  formatCommentCountTr,
+  formatLikeCountTr,
+  parsePostComment,
   parseShowcaseCaption,
   reelDurationFromMillis,
   reelDurationInvalid,
@@ -109,5 +112,13 @@ describe("vitrin", () => {
     expect(customerShareDisplayName("05321234567")).toBe("Müşteri");
     expect(showcaseAuthorRole("customer")).toBe("customer");
     expect(showcaseAuthorRole("salon")).toBe("salon");
+  });
+
+  it("yorum metnini doğrular ve sayıları Türkçe yazar", () => {
+    expect(parsePostComment("  Güzel kesim  ")).toEqual({ ok: true, value: "Güzel kesim" });
+    expect(parsePostComment("   ").ok).toBe(false);
+    expect(parsePostComment("a".repeat(501)).ok).toBe(false);
+    expect(formatLikeCountTr(12)).toBe("12 beğeni");
+    expect(formatCommentCountTr(3)).toBe("3 yorum");
   });
 });

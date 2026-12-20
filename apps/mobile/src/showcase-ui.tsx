@@ -1,7 +1,10 @@
 import {
   CONTENT_REPORT_REASONS,
+  formatCommentCountTr,
+  formatLikeCountTr,
   formatReelDuration,
   formatRelativeTimeTr,
+  parsePostComment,
   resolveSalonImage,
   resolveShowcaseMedia,
   salonPlaceLine,
@@ -12,10 +15,13 @@ import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Dimensions,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -26,13 +32,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "./auth";
 import { removeShowcaseMedia } from "./media";
 import {
+  addPostComment,
   blockSalon,
   bookingHref,
   deletePost,
+  deletePostComment,
   deleteStory,
+  listPostLikers,
+  loadPostComments,
   reportContent,
   togglePostLike,
   type FeedPost,
+  type PostComment,
+  type PostLiker,
   type ShowcaseSalon,
   type StoryGroup,
   type StoryItem,
@@ -110,24 +122,34 @@ export function StoryStrip({
   );
 }
 
+export type ShowcaseAudience = "customer" | "salon";
+
 export function FeedPostCard({
   post,
   onChanged,
   onBlocked,
   reelSalonScope = false,
   onDeleted,
+  audience = "customer",
+  salonOwnerSalonId,
+  onOpenReel,
 }: {
   post: FeedPost;
   onChanged?: (next: FeedPost) => void;
   onBlocked?: (salonId: string) => void;
   reelSalonScope?: boolean;
   onDeleted?: (postId: string) => void;
+  audience?: ShowcaseAudience;
+  salonOwnerSalonId?: string | null;
+  onOpenReel?: (post: FeedPost) => void;
 }) {
   const colors = useColors();
   const router = useRouter();
   const { session } = useAuth();
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [likersOpen, setLikersOpen] = useState(false);
   const video = post.media_type === "video";
   const uri = resolveShowcaseMedia(supabaseUrl, video ? post.thumbnail_url || post.media_url : post.media_url);
   const poster = video ? resolveShowcaseMedia(supabaseUrl, post.thumbnail_url) : uri;
@@ -136,6 +158,20 @@ export function FeedPostCard({
   const customerShare = post.author_role === "customer";
   const displayName = customerShare ? post.author_display_name || "Müşteri" : post.salon.name;
   const mine = Boolean(session?.user.id && session.user.id === post.author_user_id);
+  const salonView = audience === "salon";
+
+  function openSalon() {
+    if (salonView) return;
+    router.push(`/musteri/salon/${post.salon.slug}`);
+  }
+
+  function openReel() {
+    if (onOpenReel) {
+      onOpenReel(post);
+      return;
+    }
+    router.push(reelSalonScope ? `/musteri/reel?id=${post.id}&salon=${post.salon.slug}` : `/musteri/reel?id=${post.id}`);
+  }
 
   async function like() {
     try {
@@ -153,10 +189,10 @@ export function FeedPostCard({
   return (
     <View style={{ backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.line, paddingBottom: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, gap: 10 }}>
-        <Pressable onPress={() => router.push(`/musteri/salon/${post.salon.slug}`)}>
+        <Pressable onPress={openSalon}>
           <SalonAvatar salon={post.salon} size={40} />
         </Pressable>
-        <Pressable style={{ flex: 1 }} onPress={() => router.push(`/musteri/salon/${post.salon.slug}`)}>
+        <Pressable style={{ flex: 1 }} onPress={openSalon}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <Text style={{ color: colors.ink, fontWeight: "700" }}>{displayName}</Text>
             {customerShare ? <AuthorPill /> : null}
@@ -172,11 +208,7 @@ export function FeedPostCard({
         </Pressable>
       </View>
       {video ? (
-        <Pressable
-          onPress={() =>
-            router.push(reelSalonScope ? `/musteri/reel?id=${post.id}&salon=${post.salon.slug}` : `/musteri/reel?id=${post.id}`)
-          }
-        >
+        <Pressable onPress={openReel}>
           <ReelPoster uri={poster} duration={duration} />
         </Pressable>
       ) : uri ? (
@@ -185,20 +217,27 @@ export function FeedPostCard({
         <View style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: colors.line }} />
       )}
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: 12, gap: 10 }}>
-        <Pressable onPress={() => void like()} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Pressable onPress={() => void like()} hitSlop={8}>
           <Text style={{ fontSize: 22, color: post.liked ? colors.bad : colors.ink }}>{post.liked ? "♥" : "♡"}</Text>
-          <Text style={{ color: colors.ink, fontWeight: "700" }}>{post.likes_count}</Text>
+        </Pressable>
+        <Pressable onPress={() => setLikersOpen(true)} hitSlop={8}>
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatLikeCountTr(post.likes_count)}</Text>
+        </Pressable>
+        <Pressable onPress={() => setCommentsOpen(true)} hitSlop={8}>
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatCommentCountTr(post.comments_count)}</Text>
         </Pressable>
         <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {post.staffName ? <Chip label={post.staffName} /> : null}
           {post.serviceName ? <Chip label={post.serviceName} /> : null}
         </View>
-        <Pressable
-          onPress={() => router.push(bookingHref({ slug: post.salon.slug, serviceId: post.service_id, staffId: post.staff_id }))}
-          style={{ backgroundColor: colors.metal, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}
-        >
-          <Text style={{ color: colors.onMetal, fontWeight: "700" }}>Randevu al</Text>
-        </Pressable>
+        {salonView ? null : (
+          <Pressable
+            onPress={() => router.push(bookingHref({ slug: post.salon.slug, serviceId: post.service_id, staffId: post.staff_id }))}
+            style={{ backgroundColor: colors.metal, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}
+          >
+            <Text style={{ color: colors.onMetal, fontWeight: "700" }}>Randevu al</Text>
+          </Pressable>
+        )}
       </View>
       {post.caption ? (
         <Text style={{ color: colors.ink, paddingHorizontal: 14, paddingTop: 8, lineHeight: 20 }}>
@@ -238,6 +277,16 @@ export function FeedPostCard({
         salonId={post.salon_id}
         onClose={() => setReport(false)}
       />
+      <CommentsSheet
+        post={post}
+        visible={commentsOpen}
+        salonOwnerSalonId={salonOwnerSalonId}
+        onClose={() => setCommentsOpen(false)}
+        onCountChange={(postId, commentsCount) => {
+          if (postId === post.id) onChanged?.({ ...post, comments_count: commentsCount });
+        }}
+      />
+      <LikersSheet post={post} visible={likersOpen} onClose={() => setLikersOpen(false)} />
     </View>
   );
 }
@@ -447,11 +496,13 @@ export function StoryViewer({
   onClose,
   onBlocked,
   onDeleted,
+  audience = "customer",
 }: {
   group: StoryGroup | null;
   onClose: () => void;
   onBlocked?: (salonId: string) => void;
   onDeleted?: (storyId: string) => void;
+  audience?: ShowcaseAudience;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -532,13 +583,15 @@ export function StoryViewer({
         </View>
         <View style={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16), gap: 10, backgroundColor: "rgba(28,25,22,0.45)" }}>
           {story.caption ? <Text style={{ color: "#FFFFFF", lineHeight: 20 }}>{story.caption}</Text> : null}
-          <ActionButton
-            label="Randevu al"
-            onPress={() => {
-              onClose();
-              router.push(bookingHref({ slug: group.salon.slug, serviceId: story.service_id, staffId: story.staff_id }));
-            }}
-          />
+          {audience === "salon" ? null : (
+            <ActionButton
+              label="Randevu al"
+              onPress={() => {
+                onClose();
+                router.push(bookingHref({ slug: group.salon.slug, serviceId: story.service_id, staffId: story.staff_id }));
+              }}
+            />
+          )}
         </View>
         <SafetyMenu
           visible={menu}
@@ -589,6 +642,275 @@ function StoryVideo({ uri, poster }: { uri: string; poster: string | null }) {
     <View style={{ position: "absolute", width: "100%", height: "100%" }}>
       {poster ? <Image source={{ uri: poster }} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
       <VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls={false} />
+    </View>
+  );
+}
+
+export function CommentsSheet({
+  post,
+  visible,
+  salonOwnerSalonId,
+  onClose,
+  onCountChange,
+}: {
+  post: FeedPost | null;
+  visible: boolean;
+  salonOwnerSalonId?: string | null;
+  onClose: () => void;
+  onCountChange?: (postId: string, commentsCount: number) => void;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { session } = useAuth();
+  const [comments, setComments] = useState<PostComment[]>([]);
+  const [body, setBody] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [reportId, setReportId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!visible || !post) return;
+    setLoading(true);
+    setError(null);
+    void loadPostComments(post.id)
+      .then((rows) => {
+        setComments(rows);
+        onCountChange?.(post.id, rows.length);
+      })
+      .catch((caught) => setError(caught instanceof Error ? caught.message : "Yorumlar okunamadı."))
+      .finally(() => setLoading(false));
+  }, [post?.id, visible]);
+
+  async function submit() {
+    if (!post) return;
+    const parsed = parsePostComment(body);
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
+    }
+    setPending(true);
+    setError(null);
+    try {
+      const created = await addPostComment(post.id, parsed.value);
+      setComments((current) => {
+        const next = [...current, created];
+        onCountChange?.(post.id, next.length);
+        return next;
+      });
+      setBody("");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Yorum gönderilemedi.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function confirmDelete(comment: PostComment) {
+    Alert.alert("Yorumu sil", "Bu yorum kalkar.", [
+      { text: "Vazgeç", style: "cancel" },
+      {
+        text: "Sil",
+        style: "destructive",
+        onPress: () => {
+          void deletePostComment(comment.id)
+            .then(() => {
+              setComments((current) => {
+                const next = current.filter((item) => item.id !== comment.id);
+                if (post) onCountChange?.(post.id, next.length);
+                return next;
+              });
+            })
+            .catch((caught) => Alert.alert("Yorum", caught instanceof Error ? caught.message : "Yorum silinemedi."));
+        },
+      },
+    ]);
+  }
+
+  if (!post) return null;
+  const uid = session?.user.id ?? null;
+  const canModerate = Boolean(salonOwnerSalonId && salonOwnerSalonId === post.salon_id);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(28,25,22,0.35)" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} />
+        <View
+          style={{
+            backgroundColor: colors.paper,
+            borderTopLeftRadius: 20,
+            borderTopRightRadius: 20,
+            maxHeight: "82%",
+            paddingBottom: Math.max(insets.bottom, 16),
+          }}
+        >
+          <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700" }}>Yorumlar</Text>
+            <Pressable onPress={onClose} hitSlop={10}>
+              <Text style={{ color: colors.metal, fontWeight: "700" }}>Kapat</Text>
+            </Pressable>
+          </View>
+          {loading ? (
+            <View style={{ padding: 24, alignItems: "center" }}>
+              <ActivityIndicator color={colors.metal} />
+            </View>
+          ) : (
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 12 }}>
+              {comments.length === 0 ? <Text style={{ color: colors.muted }}>Henüz yorum yok. İlk yorumu siz yazın.</Text> : null}
+              {comments.map((comment) => {
+                const mine = uid === comment.author_user_id;
+                const salonAuthor = comment.author_role === "salon";
+                return (
+                  <View key={comment.id} style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 6 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <Text style={{ color: colors.ink, fontWeight: "700" }}>{comment.author_display_name}</Text>
+                      {salonAuthor ? <SalonBadge /> : null}
+                      <Text style={{ color: colors.muted, fontSize: 12 }}>{formatRelativeTimeTr(comment.created_at)}</Text>
+                    </View>
+                    <Text style={{ color: colors.ink, lineHeight: 20 }}>{comment.body}</Text>
+                    <View style={{ flexDirection: "row", gap: 12 }}>
+                      {mine || canModerate ? (
+                        <Pressable onPress={() => confirmDelete(comment)}>
+                          <Text style={{ color: colors.bad, fontWeight: "700" }}>Sil</Text>
+                        </Pressable>
+                      ) : null}
+                      {!mine ? (
+                        <Pressable onPress={() => setReportId(comment.id)}>
+                          <Text style={{ color: colors.muted, fontWeight: "700" }}>Bildir</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          )}
+          {error ? <Text style={{ color: colors.bad, paddingHorizontal: 20 }}>{error}</Text> : null}
+          <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 8 }}>
+            <TextInput
+              value={body}
+              onChangeText={setBody}
+              placeholder="Yorum yazın"
+              placeholderTextColor={colors.muted}
+              multiline
+              style={{
+                backgroundColor: colors.card,
+                borderColor: colors.line,
+                borderWidth: 1,
+                borderRadius: 16,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                color: colors.ink,
+                minHeight: 48,
+              }}
+            />
+            <ActionButton label={pending ? "Gönderiliyor…" : "Yorum yap"} onPress={() => void submit()} disabled={pending} />
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+      <ReportModal
+        visible={Boolean(reportId)}
+        targetType="comment"
+        targetId={reportId ?? ""}
+        salonId={post.salon_id}
+        onClose={() => setReportId(null)}
+      />
+    </Modal>
+  );
+}
+
+export function LikersSheet({
+  post,
+  visible,
+  onClose,
+}: {
+  post: FeedPost | null;
+  visible: boolean;
+  onClose: () => void;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const [likers, setLikers] = useState<PostLiker[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!visible || !post) return;
+    setLoading(true);
+    setError(null);
+    void listPostLikers(post.id)
+      .then(setLikers)
+      .catch((caught) => setError(caught instanceof Error ? caught.message : "Beğenenler okunamadı."))
+      .finally(() => setLoading(false));
+  }, [post, visible]);
+
+  if (!post) return null;
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(28,25,22,0.35)" }}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} />
+        <View
+          style={{
+            backgroundColor: colors.paper,
+            borderTopLeftRadius: 20,
+            borderTopRightRadius: 20,
+            maxHeight: "78%",
+            paddingBottom: Math.max(insets.bottom, 16),
+          }}
+        >
+          <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700" }}>Beğenenler</Text>
+            <Pressable onPress={onClose} hitSlop={10}>
+              <Text style={{ color: colors.metal, fontWeight: "700" }}>Kapat</Text>
+            </Pressable>
+          </View>
+          {loading ? (
+            <View style={{ padding: 24, alignItems: "center" }}>
+              <ActivityIndicator color={colors.metal} />
+            </View>
+          ) : (
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 10 }}>
+              {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
+              {likers.length === 0 && !error ? <Text style={{ color: colors.muted }}>Henüz beğeni yok.</Text> : null}
+              {likers.map((liker) => (
+                <View
+                  key={`${liker.user_id}-${liker.liked_at}`}
+                  style={{
+                    backgroundColor: colors.card,
+                    borderRadius: 16,
+                    borderWidth: 1,
+                    borderColor: colors.line,
+                    padding: 12,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <Text style={{ color: colors.ink, fontWeight: "700" }}>
+                        {liker.is_salon_owner ? liker.salon_name || liker.display_name : liker.display_name}
+                      </Text>
+                      {liker.is_salon_owner ? <SalonBadge /> : null}
+                    </View>
+                    <Text style={{ color: colors.muted, fontSize: 12 }}>{formatRelativeTimeTr(liker.liked_at)}</Text>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function SalonBadge() {
+  const colors = useColors();
+  return (
+    <View style={{ borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, paddingHorizontal: 8, paddingVertical: 2 }}>
+      <Text style={{ color: colors.muted, fontSize: 11, fontWeight: "700" }}>Salon</Text>
     </View>
   );
 }

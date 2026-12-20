@@ -18,7 +18,8 @@ declare
     'public.is_platform_admin()',
     'public.report_bank_transfer(text)',
     'public.admin_list_content_reports()',
-    'public.admin_resolve_content_report(uuid, text, boolean)'
+    'public.admin_resolve_content_report(uuid, text, boolean)',
+    'public.list_post_likers(uuid)'
   ];
   open_to_anon text[] := array[
     'public.book_appointment(text, uuid, uuid, timestamptz, text, text, boolean, text)',

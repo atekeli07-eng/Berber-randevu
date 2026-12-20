@@ -9,6 +9,7 @@ const TARGET_LABEL: Record<AdminContentReport["target_type"], string> = {
   post: "Gönderi",
   story: "Hikaye",
   salon: "Salon",
+  comment: "Yorum",
 };
 
 const STATUS_LABEL: Record<AdminContentReport["status"], string> = {
@@ -83,8 +84,14 @@ function ReportList({
             </p>
             {row.target_type !== "salon" ? (
               <p className="inline-flex rounded-full border border-line bg-paper px-2 py-1 text-xs font-semibold text-muted">
-                {row.author_role === "customer" ? "Müşteri paylaşımı" : "Salon paylaşımı"}
-                {row.author_role === "customer" && row.author_display_name ? ` · ${row.author_display_name}` : ""}
+                {row.target_type === "comment"
+                  ? row.author_role === "salon"
+                    ? "Salon yorumu"
+                    : "Müşteri yorumu"
+                  : row.author_role === "customer"
+                    ? "Müşteri paylaşımı"
+                    : "Salon paylaşımı"}
+                {row.author_display_name ? ` · ${row.author_display_name}` : ""}
               </p>
             ) : null}
             <p className="font-semibold">{row.salon_name || "Salon silinmiş"}</p>
