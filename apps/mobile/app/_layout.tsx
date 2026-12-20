@@ -2,6 +2,7 @@ import "react-native-gesture-handler";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
@@ -40,11 +41,13 @@ export default function RootLayout() {
   const finishIntro = useCallback(() => setIntro(false), []);
   if (!fontsReady) return null;
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <ThemedNavigation />
-        {intro ? <IntroOverlay onDone={finishIntro} /> : null}
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <ThemedNavigation />
+          {intro ? <IntroOverlay onDone={finishIntro} /> : null}
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

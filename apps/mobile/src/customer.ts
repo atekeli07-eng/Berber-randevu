@@ -219,7 +219,7 @@ export async function loadMyAppointments(): Promise<CustomerAppointment[]> {
   const { data, error } = await supabase
     .from("appointments")
     .select("id, starts_at, ends_at, status, service:services(id, name), staff:staff(id, name), salon:salons(name, slug, timezone, cancellation_cutoff_hours, address, district, city, phone)")
-    .neq("status", "cancelled")
+    .is("hidden_by_customer_at", null)
     .order("starts_at", { ascending: false });
   if (error) throw new Error(translateError(error));
   return ((data ?? []) as Array<Record<string, unknown>>).map((row) => {
@@ -272,6 +272,11 @@ export async function cancelMyAppointment(id: string): Promise<void> {
   const { error } = await getSupabase().rpc("cancel_my_appointment", { p_id: id });
   if (error) throw new Error(translateError(error));
   notifyAppointmentPush(id, "cancelled_by_customer");
+}
+
+export async function hideMyAppointment(id: string): Promise<void> {
+  const { error } = await getSupabase().rpc("hide_appointment_for_customer", { p_appointment_id: id });
+  if (error) throw new Error(translateError(error));
 }
 
 export async function deleteCustomerAccount(): Promise<void> {

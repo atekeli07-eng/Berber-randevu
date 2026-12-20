@@ -164,7 +164,7 @@ function AppointmentForm({
 
   useEffect(() => {
     let cancelled = false;
-    void loadAppointments(graph.salon, day)
+    void loadAppointments(graph.salon, day, { includeHidden: true })
       .then((list) => {
         if (!cancelled) setRows(list);
       })

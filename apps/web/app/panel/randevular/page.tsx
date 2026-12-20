@@ -28,7 +28,7 @@ export default async function AppointmentsPage({
     .from("appointments")
     .select("*, staff(name), services(name)")
     .eq("salon_id", salon.id)
-    .neq("status", "cancelled")
+    .is("hidden_by_salon_at", null)
     .gte("starts_at", bounds.start.toISOString())
     .lt("starts_at", bounds.end.toISOString())
     .order("starts_at");

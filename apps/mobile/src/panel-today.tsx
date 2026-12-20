@@ -1,4 +1,5 @@
 import {
+  canHideAppointment,
   daySummary,
   formatSlotTime,
   formatTurkishMobile,
@@ -11,11 +12,13 @@ import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import {
+  hideSalonAppointment,
   loadAppointments,
   loadSalonGraph,
   todayInSalon,
   type MobileAppointment,
 } from "@/src/data";
+import { SwipeToDeleteRow } from "@/src/swipe-to-delete";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
 import { headingFont } from "@/src/fonts";
@@ -40,7 +43,7 @@ export default function TodayScreen({ embedded = false }: { embedded?: boolean }
     try {
       const graph = await loadSalonGraph();
       const today = todayInSalon(graph.salon);
-      const rows = await loadAppointments(graph.salon, today);
+      const rows = await loadAppointments(graph.salon, today, { includeHidden: true });
       setSalon(graph.salon);
       setStaff(graph.staff);
       setHours(graph.workingHours);
@@ -59,7 +62,17 @@ export default function TodayScreen({ embedded = false }: { embedded?: boolean }
     }, [load]),
   );
 
-  const visible = appointments.filter((item) => staffId === "all" || item.staffId === staffId);
+  const visible = appointments.filter((item) => (staffId === "all" || item.staffId === staffId) && !item.hiddenBySalon);
+
+  async function hide(id: string) {
+    try {
+      await hideSalonAppointment(id);
+      setAppointments((current) => current.map((row) => (row.id === id ? { ...row, hiddenBySalon: true } : row)));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Randevu silinemedi.");
+      await load();
+    }
+  }
   const selected = staff.find((person) => person.id === staffId) ?? null;
   const openSlots =
     salon && selected
@@ -139,22 +152,30 @@ export default function TodayScreen({ embedded = false }: { embedded?: boolean }
             <Chip key={person.id} label={person.name} active={staffId === person.id} onPress={() => setStaffId(person.id)} />
           ))}
         </ScrollView>
-        {visible.filter((item) => item.status === "booked" || item.status === "done").length === 0 ? (
+        {visible.filter((item) => item.status === "booked" || item.status === "done" || item.status === "cancelled").length === 0 ? (
           <Text style={styles.muted}>Bugün randevu yok</Text>
         ) : null}
         {visible
-          .filter((item) => item.status === "booked" || item.status === "done")
+          .filter((item) => item.status === "booked" || item.status === "done" || item.status === "cancelled")
           .map((item) => (
-            <Pressable key={item.id} style={styles.card} onPress={() => router.push(`/panel/randevu/${item.id}`)}>
-              <Text style={styles.time}>{salon ? formatSlotTime(new Date(item.startsAt), salon.timezone) : ""}</Text>
-              <Text style={styles.name}>{item.customerName}</Text>
-              <Text style={styles.muted}>
-                {item.staffName} · {item.serviceName}
-              </Text>
-              <Text style={styles.link} onPress={() => Linking.openURL(toTelHref(item.customerPhone))}>
-                {formatTurkishMobile(item.customerPhone)}
-              </Text>
-            </Pressable>
+            <SwipeToDeleteRow
+              key={item.id}
+              enabled={canHideAppointment(item.status, item.startsAt)}
+              onDelete={() => hide(item.id)}
+            >
+              <Pressable style={styles.card} onPress={() => router.push(`/panel/randevu/${item.id}`)}>
+                <Text style={styles.time}>{salon ? formatSlotTime(new Date(item.startsAt), salon.timezone) : ""}</Text>
+                <Text style={styles.name}>{item.customerName}</Text>
+                <Text style={styles.muted}>
+                  {item.staffName} · {item.serviceName}
+                </Text>
+                {item.customerPhone ? (
+                  <Text style={styles.link} onPress={() => Linking.openURL(toTelHref(item.customerPhone))}>
+                    {formatTurkishMobile(item.customerPhone)}
+                  </Text>
+                ) : null}
+              </Pressable>
+            </SwipeToDeleteRow>
           ))}
         {selected ? (
           <View style={styles.card}>

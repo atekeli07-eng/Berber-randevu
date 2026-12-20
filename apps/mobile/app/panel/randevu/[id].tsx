@@ -1,4 +1,5 @@
 import {
+  canHideAppointment,
   formatLongDate,
   formatSlotTime,
   formatTurkishMobile,
@@ -14,7 +15,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { loadAppointment, loadAppointments, loadSalonGraph, setAppointmentStatus, todayInSalon, type MobileAppointment } from "@/src/data";
+import { hideSalonAppointment, loadAppointment, loadAppointments, loadSalonGraph, setAppointmentStatus, todayInSalon, type MobileAppointment } from "@/src/data";
 import { updateSalonAppointment } from "@/src/manual";
 import { DayChips, SlotChips, upcomingDates } from "@/src/pickers";
 import type { Palette } from "@/src/theme";
@@ -40,10 +41,10 @@ export default function AppointmentDetail() {
       const result = await loadAppointment(id);
       const graph = await loadSalonGraph();
       setSalon(result.salon);
-      setItem(result.item && result.item.status !== "cancelled" ? result.item : null);
+      setItem(result.item);
       setStaff(graph.staff.filter((person) => person.active));
       setServices(graph.services.filter((service) => service.active));
-      setError(result.item && result.item.status !== "cancelled" ? null : "Bu randevu iptal edildi ve listeden kalktı.");
+      setError(result.item ? null : "Randevu bulunamadı.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Randevu açılamadı.");
     }
@@ -115,6 +116,31 @@ export default function AppointmentDetail() {
             ) : (
               <Text style={styles.muted}>{item.status === "done" ? "Tamamlandı" : item.status === "blocked" ? "Bu saat kapalı." : "İptal edildi"}</Text>
             )}
+            {canHideAppointment(item.status, item.startsAt) ? (
+              <ActionButton
+                tone="danger"
+                label="Sil"
+                disabled={pending}
+                onPress={() =>
+                  Alert.alert("Randevu silinsin mi?", "Bu randevu listenizden kaldırılacak.", [
+                    { text: "Vazgeç", style: "cancel" },
+                    {
+                      text: "Sil",
+                      style: "destructive",
+                      onPress: () => {
+                        setPending(true);
+                        void hideSalonAppointment(item.id)
+                          .then(() => router.back())
+                          .catch((caught) => {
+                            setError(caught instanceof Error ? caught.message : "Randevu silinemedi.");
+                          })
+                          .finally(() => setPending(false));
+                      },
+                    },
+                  ])
+                }
+              />
+            ) : null}
           </>
         ) : null}
         <ActionButton tone="ghost" label="Geri" onPress={() => router.back()} />
@@ -159,7 +185,7 @@ function EditForm({
   useFocusEffect(
     useCallback(() => {
       if (!day) return;
-      void loadAppointments(salon, day).then(setBusy);
+      void loadAppointments(salon, day, { includeHidden: true }).then(setBusy);
     }, [salon, day]),
   );
 

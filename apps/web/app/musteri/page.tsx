@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AddSalon } from "@/components/add-salon";
 import { CancelMine } from "@/components/cancel-mine";
 import { CustomerSignOut } from "@/components/customer-sign-out";
+import { HideAppointmentButton } from "@/components/hide-appointment";
 import { ThemeBar } from "@/components/theme-toggle";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -28,6 +29,7 @@ export default async function CustomerHomePage() {
     .from("appointments")
     .select("id, starts_at, status, service:services(name), staff:staff(name), salon:salons(name, slug, timezone, cancellation_cutoff_hours)")
     .eq("customer_id", user.id)
+    .is("hidden_by_customer_at", null)
     .order("starts_at", { ascending: false });
 
   return (
@@ -51,7 +53,7 @@ export default async function CustomerHomePage() {
       <AddSalon />
       <h2 className="mt-8 font-serif text-3xl font-semibold">Randevularım</h2>
       <ul className="mt-2 space-y-3">
-        {((rows ?? []) as Array<Record<string, unknown>>).filter((row) => String(row.status) !== "cancelled").map((row) => {
+        {((rows ?? []) as Array<Record<string, unknown>>).map((row) => {
           const service = one(row.service);
           const staff = one(row.staff);
           const salon = one(row.salon);
@@ -74,10 +76,11 @@ export default async function CustomerHomePage() {
                   <CancelMine id={String(row.id)} />
                 </>
               ) : null}
+              <HideAppointmentButton id={String(row.id)} side="customer" status={status} startsAt={String(row.starts_at)} />
             </li>
           );
         })}
-        {((rows ?? []) as Array<Record<string, unknown>>).filter((row) => String(row.status) !== "cancelled").length === 0 ? (
+        {(rows ?? []).length === 0 ? (
           <li className="text-sm text-muted">Kayıtlı randevunuz yok.</li>
         ) : null}
       </ul>

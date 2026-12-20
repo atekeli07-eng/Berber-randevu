@@ -8,3 +8,10 @@ export function customerCancelHint(cutoffHours: number): string {
   if (cutoffHours <= 0) return "Randevu başlayana kadar iptal edebilirsiniz.";
   return `Randevuya ${cutoffHours} saatten az kala iptal edilemez.`;
 }
+
+/** İptal, tamamlanan veya saati geçmiş randevu listeden gizlenebilir. Yaklaşan rezerve gizlenmez. */
+export function canHideAppointment(status: string, startsAt: Date | string, now: Date = new Date()): boolean {
+  if (status === "cancelled" || status === "done") return true;
+  const start = startsAt instanceof Date ? startsAt : new Date(startsAt);
+  return Number.isFinite(start.getTime()) && start.getTime() < now.getTime();
+}
