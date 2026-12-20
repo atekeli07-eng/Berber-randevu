@@ -13,10 +13,14 @@ import {
   reelVideoTooLarge,
   resolveShowcaseMedia,
   salonPlaceLine,
+  customerReelObjectPath,
+  customerShareDisplayName,
+  customerShowcaseObjectPath,
   salonReelObjectPath,
   salonReelThumbnailPath,
   salonShowcaseObjectPath,
   salonVideoExtension,
+  showcaseAuthorRole,
 } from "./showcase";
 
 describe("vitrin", () => {
@@ -87,5 +91,23 @@ describe("vitrin", () => {
     expect(matchesShowcaseMediaFilter("video", "all")).toBe(true);
     expect(isShowcaseVideoPath("salon/reels/clip.mp4")).toBe(true);
     expect(isShowcaseVideoPath("salon/posts/clip.webp")).toBe(false);
+  });
+
+  it("müşteri medya yolunu kullanıcı klasörüne yazar", () => {
+    expect(customerShowcaseObjectPath("11111111-1111-1111-1111-111111111111", "posts", "22222222-2222-2222-2222-222222222222")).toBe(
+      "customer/11111111-1111-1111-1111-111111111111/posts/22222222-2222-2222-2222-222222222222.webp",
+    );
+    expect(customerReelObjectPath("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222", "mov")).toBe(
+      "customer/11111111-1111-1111-1111-111111111111/reels/22222222-2222-2222-2222-222222222222.mov",
+    );
+  });
+
+  it("paylaşım adında e-posta ve telefonu gizler", () => {
+    expect(customerShareDisplayName("Ayşe Yılmaz")).toBe("Ayşe Yılmaz");
+    expect(customerShareDisplayName("  ")).toBe("Müşteri");
+    expect(customerShareDisplayName("ayse@ornek.com")).toBe("Müşteri");
+    expect(customerShareDisplayName("05321234567")).toBe("Müşteri");
+    expect(showcaseAuthorRole("customer")).toBe("customer");
+    expect(showcaseAuthorRole("salon")).toBe("salon");
   });
 });

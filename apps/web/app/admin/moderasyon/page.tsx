@@ -81,6 +81,12 @@ function ReportList({
             <p className="text-xs font-semibold tracking-[0.16em] text-gold">
               {STATUS_LABEL[row.status]} · {TARGET_LABEL[row.target_type]}
             </p>
+            {row.target_type !== "salon" ? (
+              <p className="inline-flex rounded-full border border-line bg-paper px-2 py-1 text-xs font-semibold text-muted">
+                {row.author_role === "customer" ? "Müşteri paylaşımı" : "Salon paylaşımı"}
+                {row.author_role === "customer" && row.author_display_name ? ` · ${row.author_display_name}` : ""}
+              </p>
+            ) : null}
             <p className="font-semibold">{row.salon_name || "Salon silinmiş"}</p>
             <p className="text-sm text-muted">
               {row.reporter_label || "Kullanıcı"}

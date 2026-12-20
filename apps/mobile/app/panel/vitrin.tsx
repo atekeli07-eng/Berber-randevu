@@ -48,6 +48,7 @@ export default function ShowcaseScreen() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
+  const [section, setSection] = useState<"mine" | "customers">("mine");
 
   const load = useCallback(async () => {
     try {
@@ -192,9 +193,9 @@ export default function ShowcaseScreen() {
         onPress: () => {
           void (async () => {
             try {
+              await removeShowcaseMedia([path, thumbnail]);
               if (kind === "post") await deletePost({ id, media_url: path });
               else await deleteStory({ id, media_url: path });
-              await removeShowcaseMedia([path, thumbnail]);
               await load();
             } catch (caught) {
               setError(caught instanceof Error ? caught.message : "Silinemedi.");
@@ -205,8 +206,12 @@ export default function ShowcaseScreen() {
     ]);
   }
 
-  const photoPosts = posts.filter((post) => post.media_type !== "video");
-  const reels = posts.filter((post) => post.media_type === "video");
+  const salonPosts = posts.filter((post) => post.author_role !== "customer");
+  const customerPosts = posts.filter((post) => post.author_role === "customer");
+  const salonStories = stories.filter((story) => story.author_role !== "customer");
+  const customerStories = stories.filter((story) => story.author_role === "customer");
+  const photoPosts = salonPosts.filter((post) => post.media_type !== "video");
+  const reels = salonPosts.filter((post) => post.media_type === "video");
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -216,6 +221,12 @@ export default function ShowcaseScreen() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {progress ? <Text style={styles.muted}>{progress}</Text> : null}
         {role === "owner" ? (
+          <>
+            <View style={styles.chips}>
+              <Chip label="Paylaşımlarım" active={section === "mine"} onPress={() => setSection("mine")} />
+              <Chip label="Müşteri etiketleri" active={section === "customers"} onPress={() => setSection("customers")} />
+            </View>
+            {section === "mine" ? (
           <>
             <Text style={styles.label}>Yeni gönderi</Text>
             <TextInput
@@ -278,11 +289,12 @@ export default function ShowcaseScreen() {
             <ActionButton label={pending ? "Yükleniyor…" : "Hikaye paylaş"} onPress={() => void createStory()} disabled={pending} />
 
             <Text style={styles.label}>Aktif hikayeler</Text>
-            {stories.length === 0 ? <Text style={styles.muted}>Şu anda açık hikaye yok.</Text> : null}
-            {stories.map((story) => (
+            {salonStories.length === 0 ? <Text style={styles.muted}>Şu anda açık hikaye yok.</Text> : null}
+            {salonStories.map((story) => (
               <MediaRow
                 key={story.id}
-                path={story.media_url}
+                path={story.thumbnail_url || story.media_url}
+                video={story.media_type === "video"}
                 caption={story.caption}
                 onDelete={() => confirmDelete("story", story.id, story.media_url, story.thumbnail_url)}
               />
@@ -311,6 +323,37 @@ export default function ShowcaseScreen() {
                 onDelete={() => confirmDelete("post", post.id, post.media_url)}
               />
             ))}
+          </>
+            ) : (
+          <>
+            <Text style={styles.label}>Müşteri etiketleri</Text>
+            <Text style={styles.muted}>Müşterilerin salonunuzu etiketlediği gönderi, reel ve hikayeler. İstemediğinizi kaldırabilirsiniz.</Text>
+            {customerStories.length === 0 && customerPosts.length === 0 ? (
+              <Text style={styles.muted}>Henüz müşteri etiketi yok.</Text>
+            ) : null}
+            {customerStories.map((story) => (
+              <MediaRow
+                key={story.id}
+                path={story.thumbnail_url || story.media_url}
+                video={story.media_type === "video"}
+                caption={[story.author_display_name || "Müşteri", story.caption].filter(Boolean).join(" · ")}
+                badge="Müşteri paylaşımı"
+                onDelete={() => confirmDelete("story", story.id, story.media_url, story.thumbnail_url)}
+              />
+            ))}
+            {customerPosts.map((post) => (
+              <MediaRow
+                key={post.id}
+                path={post.thumbnail_url || post.media_url}
+                video={post.media_type === "video"}
+                duration={formatReelDuration(post.duration_seconds)}
+                caption={[post.author_display_name || "Müşteri", post.caption].filter(Boolean).join(" · ")}
+                badge="Müşteri paylaşımı"
+                onDelete={() => confirmDelete("post", post.id, post.media_url, post.thumbnail_url)}
+              />
+            ))}
+          </>
+            )}
           </>
         ) : null}
       </FormScroll>
@@ -343,12 +386,14 @@ function MediaRow({
   onDelete,
   video = false,
   duration,
+  badge,
 }: {
   path: string;
   caption: string | null;
   onDelete: () => void;
   video?: boolean;
   duration?: string;
+  badge?: string;
 }) {
   const colors = useColors();
   const uri = resolveShowcaseMedia(process.env.EXPO_PUBLIC_SUPABASE_URL, path);
@@ -359,6 +404,11 @@ function MediaRow({
       {video ? (
         <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: colors.metal, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
           <Text style={{ color: colors.onMetal, fontWeight: "700", fontSize: 12 }}>Reel{duration ? ` · ${duration}` : ""}</Text>
+        </View>
+      ) : null}
+      {badge ? (
+        <View style={{ position: "absolute", top: 10, right: 10, backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: colors.line }}>
+          <Text style={{ color: colors.muted, fontWeight: "700", fontSize: 12 }}>{badge}</Text>
         </View>
       ) : null}
       {caption ? <Text style={{ color: colors.ink, padding: 10 }}>{caption}</Text> : null}

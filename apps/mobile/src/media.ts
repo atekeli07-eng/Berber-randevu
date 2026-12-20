@@ -10,11 +10,18 @@ import {
   reelDurationFromMillis,
   reelDurationInvalid,
   reelVideoTooLarge,
+  customerReelObjectPath,
+  customerReelThumbnailPath,
+  customerShowcaseObjectPath,
+  customerStoryThumbnailPath,
+  customerStoryVideoPath,
   salonImageTooLarge,
   salonMediaObjectPath,
   salonReelObjectPath,
   salonReelThumbnailPath,
   salonShowcaseObjectPath,
+  salonStoryThumbnailPath,
+  salonStoryVideoPath,
   salonVideoExtension,
   showcaseImageTooLarge,
   type ShowcaseMediaKind,
@@ -139,6 +146,34 @@ export async function uploadShowcasePhoto(
   return path;
 }
 
+export async function uploadCustomerShowcasePhoto(
+  userId: string,
+  kind: ShowcaseMediaKind,
+  asset: ImagePicker.ImagePickerAsset,
+): Promise<string> {
+  const maxEdge = kind === "posts" ? SALON_POST_MAX_EDGE : SALON_STORY_MAX_EDGE;
+  const width = asset.width ?? maxEdge;
+  const height = asset.height ?? maxEdge;
+  const scale = Math.min(1, maxEdge / Math.max(width, height));
+  const targetWidth = Math.max(1, Math.round(width * scale));
+  const manipulated = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: { width: targetWidth } }], {
+    compress: 0.82,
+    format: ImageManipulator.SaveFormat.WEBP,
+  });
+  const body = await fetch(manipulated.uri).then((response) => response.arrayBuffer());
+  const stillBig = showcaseImageTooLarge(body.byteLength);
+  if (stillBig) throw new Error(stillBig);
+  const objectId = newObjectId();
+  const path = customerShowcaseObjectPath(userId, kind, objectId, "webp");
+  const { error } = await getSupabase().storage.from(SALON_MEDIA_BUCKET).upload(path, body, {
+    upsert: false,
+    contentType: "image/webp",
+    cacheControl: "3600",
+  });
+  if (error) throw new Error(error.message);
+  return path;
+}
+
 function newObjectId(): string {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   const bytes = Array.from({ length: 16 }, () => Math.floor(Math.random() * 256));
@@ -235,6 +270,47 @@ export async function uploadShowcaseReel(
   asset: ImagePicker.ImagePickerAsset,
   onProgress?: (ratio: number, label: string) => void,
 ): Promise<ReelUploadResult> {
+  return uploadReelToPaths(asset, onProgress, (objectId, extension) => ({
+    mediaPath: salonReelObjectPath(salonId, objectId, extension),
+    thumbnailPath: salonReelThumbnailPath(salonId, objectId, "jpg"),
+  }));
+}
+
+export async function uploadCustomerShowcaseReel(
+  userId: string,
+  asset: ImagePicker.ImagePickerAsset,
+  onProgress?: (ratio: number, label: string) => void,
+): Promise<ReelUploadResult> {
+  return uploadReelToPaths(asset, onProgress, (objectId, extension) => ({
+    mediaPath: customerReelObjectPath(userId, objectId, extension),
+    thumbnailPath: customerReelThumbnailPath(userId, objectId, "jpg"),
+  }));
+}
+
+export async function uploadShowcaseStoryVideo(
+  owner: { salonId: string } | { userId: string },
+  asset: ImagePicker.ImagePickerAsset,
+  onProgress?: (ratio: number, label: string) => void,
+): Promise<ReelUploadResult> {
+  return uploadReelToPaths(asset, onProgress, (objectId, extension) => {
+    if ("userId" in owner) {
+      return {
+        mediaPath: customerStoryVideoPath(owner.userId, objectId, extension),
+        thumbnailPath: customerStoryThumbnailPath(owner.userId, objectId, "jpg"),
+      };
+    }
+    return {
+      mediaPath: salonStoryVideoPath(owner.salonId, objectId, extension),
+      thumbnailPath: salonStoryThumbnailPath(owner.salonId, objectId, "jpg"),
+    };
+  });
+}
+
+async function uploadReelToPaths(
+  asset: ImagePicker.ImagePickerAsset,
+  onProgress: ((ratio: number, label: string) => void) | undefined,
+  pathsFor: (objectId: string, extension: "mp4" | "mov") => { mediaPath: string; thumbnailPath: string },
+): Promise<ReelUploadResult> {
   const durationSeconds = reelDurationFromMillis(asset.duration ?? null);
   const durationError = reelDurationInvalid(durationSeconds);
   if (durationError || durationSeconds == null) throw new Error(durationError ?? "Video süresi okunamadı.");
@@ -246,7 +322,8 @@ export async function uploadShowcaseReel(
 
   const objectId = newObjectId();
   const extension = salonVideoExtension(asset.mimeType, asset.fileName ?? asset.uri);
-  const mediaPath = salonReelObjectPath(salonId, objectId, extension);
+  const paths = pathsFor(objectId, extension);
+  const mediaPath = paths.mediaPath;
   const contentType = extension === "mov" ? "video/quicktime" : "video/mp4";
 
   onProgress?.(0.08, "Video yükleniyor");
@@ -264,7 +341,7 @@ export async function uploadShowcaseReel(
         format: ImageManipulator.SaveFormat.JPEG,
       });
       const thumbBody = await readUriBytes(manipulated.uri);
-      thumbnailPath = salonReelThumbnailPath(salonId, objectId, "jpg");
+      thumbnailPath = paths.thumbnailPath;
       onProgress?.(0.9, "Kapak yükleniyor");
       await uploadStorageObject(thumbnailPath, thumbBody, "image/jpeg", (ratio) => {
         onProgress?.(0.9 + ratio * 0.08, "Kapak yükleniyor");

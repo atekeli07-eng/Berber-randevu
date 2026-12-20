@@ -1,8 +1,9 @@
 import { matchesShowcaseMediaFilter, matchesShowcaseQuery, salonAcceptsBookings, salonPlaceLine, type ShowcaseMediaFilter } from "@berber/shared";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@/src/auth";
 import { linkSalon } from "@/src/customer";
 import {
   loadActiveStories,
@@ -20,6 +21,7 @@ import { ActionButton } from "@/src/ui";
 export default function CustomerDiscover() {
   const colors = useColors();
   const router = useRouter();
+  const { session } = useAuth();
   const params = useLocalSearchParams<{ kod?: string; hizmet?: string; calisan?: string; salon?: string }>();
   const kod = typeof params.kod === "string" ? params.kod : "";
   const hizmet = typeof params.hizmet === "string" ? params.hizmet : "";
@@ -82,7 +84,15 @@ export default function CustomerDiscover() {
     return (
       cityOk &&
       matchesShowcaseMediaFilter(post.media_type, mediaFilter) &&
-      matchesShowcaseQuery(query, [post.salon.name, post.salon.city, post.salon.district, post.caption, post.serviceName, post.staffName])
+      matchesShowcaseQuery(query, [
+        post.salon.name,
+        post.salon.city,
+        post.salon.district,
+        post.caption,
+        post.serviceName,
+        post.staffName,
+        post.author_display_name,
+      ])
     );
   });
 
@@ -119,7 +129,24 @@ export default function CustomerDiscover() {
         contentContainerStyle={{ paddingBottom: 28 }}
       >
         <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 10 }}>
-          <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Keşfet</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Keşfet</Text>
+            <Pressable
+              onPress={() => {
+                if (!session) {
+                  Alert.alert("Giriş gerekli", "Paylaşmak için müşteri hesabınızla giriş yapın.", [
+                    { text: "Vazgeç", style: "cancel" },
+                    { text: "Giriş yap", onPress: () => router.push("/musteri/giris") },
+                  ]);
+                  return;
+                }
+                router.push("/musteri/paylas");
+              }}
+              style={{ backgroundColor: colors.metal, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}
+            >
+              <Text style={{ color: colors.onMetal, fontWeight: "700" }}>Paylaş (+)</Text>
+            </Pressable>
+          </View>
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -217,6 +244,7 @@ export default function CustomerDiscover() {
               setStories((current) => current.filter((item) => item.salon.id !== salonId));
               setSalons((current) => current.filter((item) => item.id !== salonId));
             }}
+            onDeleted={(postId) => setPosts((current) => current.filter((item) => item.id !== postId))}
           />
         ))}
         {visiblePosts.length === 0 ? (
@@ -229,7 +257,7 @@ export default function CustomerDiscover() {
                 ? "Salonlar kısa video paylaşınca burada görünür. Bu arada salon seçip randevu alabilirsiniz."
                 : mediaFilter === "photos"
                   ? "Salonlar vitrinine fotoğraf koyunca burada görünür. Bu arada salon seçip randevu alabilirsiniz."
-                  : "Salonlar vitrinine fotoğraf veya kısa video koyunca burada görünür. Bu arada salon seçip randevu alabilirsiniz."}
+                  : "Salonlar ve müşteriler fotoğraf veya kısa video paylaşınca burada görünür. Bu arada salon seçip randevu alabilirsiniz."}
             </Text>
             {visibleSalons.slice(0, 6).map((salon) => (
               <Pressable
@@ -277,6 +305,10 @@ export default function CustomerDiscover() {
           setPosts((current) => current.filter((item) => item.salon_id !== salonId));
           setStories((current) => current.filter((item) => item.salon.id !== salonId));
           setOpenStory(null);
+        }}
+        onDeleted={() => {
+          setOpenStory(null);
+          void load();
         }}
       />
     </SafeAreaView>

@@ -139,6 +139,9 @@ export default function CustomerSalonProfile() {
               )
             }
             onBlocked={() => router.replace("/musteri")}
+            onDeleted={(postId) =>
+              setData((current) => (current ? { ...current, posts: current.posts.filter((item) => item.id !== postId) } : current))
+            }
           />
         ))}
       </ScrollView>
@@ -147,6 +150,10 @@ export default function CustomerSalonProfile() {
           group={{ salon, stories: data.stories }}
           onClose={() => setStoryOpen(false)}
           onBlocked={() => router.replace("/musteri")}
+          onDeleted={() => {
+            setStoryOpen(false);
+            void load();
+          }}
         />
       ) : null}
     </SafeAreaView>

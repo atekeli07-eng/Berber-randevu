@@ -71,6 +71,8 @@ export type AdminContentReport = {
   thumbnail_url: string | null;
   duration_seconds: number | null;
   target_caption: string | null;
+  author_role: "salon" | "customer" | null;
+  author_display_name: string | null;
 };
 
 export async function requireAdmin() {
