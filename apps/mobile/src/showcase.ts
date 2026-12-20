@@ -71,6 +71,15 @@ export type PostLiker = {
   liked_at: string;
 };
 
+export type ActivityItem = {
+  id: string;
+  kind: "like" | "comment";
+  actorName: string;
+  body: string | null;
+  postId: string;
+  createdAt: string;
+};
+
 export type BlockedSalon = {
   salon_id: string;
   created_at: string;
@@ -517,6 +526,79 @@ export async function addPostComment(postId: string, body: string): Promise<Post
 export async function deletePostComment(commentId: string): Promise<void> {
   const { error } = await getSupabase().from("salon_post_comments").delete().eq("id", commentId);
   if (error) throw new Error(translateError(error));
+}
+
+export async function loadOwnPostActivity(input: {
+  audience: "salon" | "customer";
+  salonId?: string | null;
+}): Promise<ActivityItem[]> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  const uid = userData.user?.id ?? null;
+  if (!uid) return [];
+
+  let postQuery = supabase.from("salon_posts").select("id").order("created_at", { ascending: false }).limit(80);
+  if (input.audience === "salon" && input.salonId) postQuery = postQuery.eq("salon_id", input.salonId);
+  else postQuery = postQuery.eq("author_user_id", uid);
+  const { data: postRows, error: postError } = await postQuery;
+  if (postError) throw new Error(translateError(postError));
+  const ids = (postRows ?? []).map((row) => String((row as { id: string }).id));
+  if (ids.length === 0) return [];
+
+  const [likes, comments] = await Promise.all([
+    supabase
+      .from("salon_post_likes")
+      .select("post_id, user_id, created_at")
+      .in("post_id", ids)
+      .neq("user_id", uid)
+      .order("created_at", { ascending: false })
+      .limit(40),
+    supabase
+      .from("salon_post_comments")
+      .select("id, post_id, author_user_id, author_display_name, body, created_at")
+      .in("post_id", ids)
+      .neq("author_user_id", uid)
+      .order("created_at", { ascending: false })
+      .limit(40),
+  ]);
+  if (likes.error) throw new Error(translateError(likes.error));
+  if (comments.error) throw new Error(translateError(comments.error));
+
+  const likeRows = (likes.data ?? []) as Array<{ post_id: string; user_id: string; created_at: string }>;
+  const names = new Map<string, string>();
+  const uniquePosts = [...new Set(likeRows.map((row) => row.post_id))];
+  await Promise.all(
+    uniquePosts.map(async (postId) => {
+      try {
+        const likers = await listPostLikers(postId);
+        for (const liker of likers) {
+          names.set(`${postId}:${liker.user_id}`, liker.is_salon_owner ? liker.salon_name || liker.display_name : liker.display_name);
+        }
+      } catch {
+        // İsim çözülemezse satır yine gerçek beğeniden gelir.
+      }
+    }),
+  );
+
+  const items: ActivityItem[] = [
+    ...likeRows.map((row) => ({
+      id: `like:${row.post_id}:${row.user_id}`,
+      kind: "like" as const,
+      actorName: names.get(`${row.post_id}:${row.user_id}`) || "Kullanıcı",
+      body: null,
+      postId: row.post_id,
+      createdAt: row.created_at,
+    })),
+    ...((comments.data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+      id: `comment:${String(row.id)}`,
+      kind: "comment" as const,
+      actorName: row.author_display_name ? String(row.author_display_name) : "Kullanıcı",
+      body: row.body ? String(row.body) : null,
+      postId: String(row.post_id),
+      createdAt: String(row.created_at),
+    })),
+  ];
+  return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 50);
 }
 
 export async function listPostLikers(postId: string): Promise<PostLiker[]> {

@@ -159,7 +159,7 @@ function DayNav({ label, active, onPress }: { label: string; active: boolean; on
 function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
-    content: { padding: 20, gap: 12 },
+    content: { padding: 20, gap: 12, paddingBottom: 120 },
     actions: { flexDirection: "row", gap: 10 },
     action: { flex: 1 },
     row: { flexDirection: "row", justifyContent: "space-between", gap: 8 },

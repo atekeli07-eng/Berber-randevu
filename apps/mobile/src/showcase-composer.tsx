@@ -40,6 +40,7 @@ export function ShowcaseComposer({
   salonId,
   staff,
   services,
+  initialFormat = "post",
   onClose,
   onPublished,
 }: {
@@ -48,6 +49,7 @@ export function ShowcaseComposer({
   salonId?: string | null;
   staff?: Staff[];
   services?: Service[];
+  initialFormat?: ComposerFormat;
   onClose: () => void;
   onPublished: () => void;
 }) {
@@ -70,7 +72,7 @@ export function ShowcaseComposer({
 
   useEffect(() => {
     if (!visible) return;
-    setFormat("post");
+    setFormat(initialFormat);
     setAsset(null);
     setCaption("");
     setStaffId(null);
@@ -87,7 +89,7 @@ export function ShowcaseComposer({
     void loadDiscoverSalons()
       .then(setSalons)
       .catch((caught) => setError(caught instanceof Error ? caught.message : "Salonlar okunamadı."));
-  }, [mode, services, staff, visible]);
+  }, [initialFormat, mode, services, staff, visible]);
 
   useEffect(() => {
     if (mode !== "customer") return;

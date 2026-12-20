@@ -40,6 +40,7 @@ export function ReelViewer({
   onDeleted,
   audience = "customer",
   salonOwnerSalonId,
+  embedded = false,
 }: {
   reels: FeedPost[];
   startId?: string | null;
@@ -49,6 +50,7 @@ export function ReelViewer({
   onDeleted?: (postId: string) => void;
   audience?: ShowcaseAudience;
   salonOwnerSalonId?: string | null;
+  embedded?: boolean;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -96,7 +98,8 @@ export function ReelViewer({
             muted={muted}
             height={height}
             topInset={insets.top}
-            bottomInset={insets.bottom}
+            bottomInset={embedded ? Math.max(insets.bottom, 12) + 76 : insets.bottom}
+            embedded={embedded}
             onToggleMute={() => setMuted((value) => !value)}
             onClose={onClose}
             onChanged={onChanged}
@@ -125,6 +128,7 @@ function ReelPage({
   onDeleted,
   audience = "customer",
   salonOwnerSalonId,
+  embedded = false,
 }: {
   post: FeedPost;
   active: boolean;
@@ -139,6 +143,7 @@ function ReelPage({
   onDeleted?: (postId: string) => void;
   audience?: ShowcaseAudience;
   salonOwnerSalonId?: string | null;
+  embedded?: boolean;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -179,10 +184,12 @@ function ReelPage({
       )}
 
       <View style={{ position: "absolute", top: topInset + 8, left: 12, right: 12, flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Pressable onPress={onClose} hitSlop={10}>
-          <Text style={{ color: "#FFFFFF", fontSize: 22 }}>✕</Text>
-        </Pressable>
-        <Text style={{ color: "#FFFFFF", fontWeight: "700", flex: 1 }}>Reel Görüntüleyici</Text>
+        {embedded ? null : (
+          <Pressable onPress={onClose} hitSlop={10}>
+            <Text style={{ color: "#FFFFFF", fontSize: 22 }}>✕</Text>
+          </Pressable>
+        )}
+        <Text style={{ color: "#FFFFFF", fontWeight: "700", flex: 1 }}>{embedded ? "Reels" : "Reel Görüntüleyici"}</Text>
         {duration ? <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{duration}</Text> : null}
         <Pressable onPress={() => setMenu(true)} hitSlop={10}>
           <Text style={{ color: "#FFFFFF", fontSize: 22, fontWeight: "700" }}>···</Text>

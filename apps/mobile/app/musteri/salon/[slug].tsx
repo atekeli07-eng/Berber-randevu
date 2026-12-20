@@ -51,7 +51,7 @@ export default function CustomerSalonProfile() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 8, flexDirection: "row", justifyContent: "space-between" }}>
           <Pressable onPress={() => router.back()}>
             <Text style={{ color: colors.metal, fontWeight: "700" }}>Geri</Text>
