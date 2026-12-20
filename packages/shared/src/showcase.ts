@@ -23,11 +23,14 @@ export type SalonVideoExtension = "mp4" | "mov";
 export type SalonImageExtension = "webp" | "jpg" | "jpeg" | "png";
 export type ContentReportTarget = "post" | "story" | "salon";
 export type ContentReportStatus = "open" | "reviewed" | "removed" | "dismissed";
+export type ShowcaseAuthorRole = "salon" | "customer";
 
 export type SalonPost = {
   id: string;
   salon_id: string;
   author_user_id: string;
+  author_role: ShowcaseAuthorRole;
+  author_display_name: string | null;
   staff_id: string | null;
   service_id: string | null;
   media_url: string;
@@ -43,6 +46,10 @@ export type SalonStory = {
   id: string;
   salon_id: string;
   author_user_id: string;
+  author_role: ShowcaseAuthorRole;
+  author_display_name: string | null;
+  staff_id: string | null;
+  service_id: string | null;
   media_url: string;
   media_type: "image" | "video";
   caption: string | null;
@@ -89,6 +96,77 @@ export function salonReelThumbnailPath(
   extension: SalonImageExtension = "jpg",
 ): string {
   return `${salonId}/reels/${objectId}.${extension}`;
+}
+
+export function customerShowcaseObjectPath(
+  userId: string,
+  kind: ShowcaseMediaKind,
+  objectId: string,
+  extension: SalonImageExtension = "webp",
+): string {
+  return `customer/${userId}/${kind}/${objectId}.${extension}`;
+}
+
+export function customerReelObjectPath(
+  userId: string,
+  objectId: string,
+  extension: SalonVideoExtension = "mp4",
+): string {
+  return `customer/${userId}/reels/${objectId}.${extension}`;
+}
+
+export function customerReelThumbnailPath(
+  userId: string,
+  objectId: string,
+  extension: SalonImageExtension = "jpg",
+): string {
+  return `customer/${userId}/reels/${objectId}.${extension}`;
+}
+
+export function customerStoryVideoPath(
+  userId: string,
+  objectId: string,
+  extension: SalonVideoExtension = "mp4",
+): string {
+  return `customer/${userId}/stories/${objectId}.${extension}`;
+}
+
+export function customerStoryThumbnailPath(
+  userId: string,
+  objectId: string,
+  extension: SalonImageExtension = "jpg",
+): string {
+  return `customer/${userId}/stories/${objectId}.${extension}`;
+}
+
+export function salonStoryVideoPath(
+  salonId: string,
+  objectId: string,
+  extension: SalonVideoExtension = "mp4",
+): string {
+  return `${salonId}/stories/${objectId}.${extension}`;
+}
+
+export function salonStoryThumbnailPath(
+  salonId: string,
+  objectId: string,
+  extension: SalonImageExtension = "jpg",
+): string {
+  return `${salonId}/stories/${objectId}.${extension}`;
+}
+
+/** Paylaşımda görünen güvenli etiket. E-posta ve telefon asla kullanılmaz. */
+export function customerShareDisplayName(name: string | null | undefined): string {
+  const value = (name ?? "").trim().replace(/\s+/g, " ");
+  if (!value) return "Müşteri";
+  if (value.includes("@")) return "Müşteri";
+  const digits = value.replace(/\D/g, "");
+  if (digits.length >= 10) return "Müşteri";
+  return value.slice(0, 80);
+}
+
+export function showcaseAuthorRole(value: unknown): ShowcaseAuthorRole {
+  return value === "customer" ? "customer" : "salon";
 }
 
 export function showcaseImageTooLarge(bytes: number): string | null {

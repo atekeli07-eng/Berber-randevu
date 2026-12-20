@@ -52,6 +52,7 @@ export default function CustomerReelScreen() {
       onClose={() => router.back()}
       onChanged={(next) => setPosts((current) => current.map((item) => (item.id === next.id ? next : item)))}
       onBlocked={() => router.replace("/musteri")}
+      onDeleted={(postId) => setPosts((current) => current.filter((item) => item.id !== postId))}
     />
   );
 }

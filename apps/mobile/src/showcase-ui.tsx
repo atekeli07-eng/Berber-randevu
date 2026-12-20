@@ -7,9 +7,9 @@ import {
   salonPlaceLine,
   type ContentReportReason,
   type ContentReportTarget,
-  type SalonStory,
 } from "@berber/shared";
 import { useRouter } from "expo-router";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -23,7 +23,20 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { blockSalon, bookingHref, reportContent, togglePostLike, type FeedPost, type ShowcaseSalon, type StoryGroup } from "./showcase";
+import { useAuth } from "./auth";
+import { removeShowcaseMedia } from "./media";
+import {
+  blockSalon,
+  bookingHref,
+  deletePost,
+  deleteStory,
+  reportContent,
+  togglePostLike,
+  type FeedPost,
+  type ShowcaseSalon,
+  type StoryGroup,
+  type StoryItem,
+} from "./showcase";
 import { useColors } from "./theme-context";
 import { ActionButton } from "./ui";
 
@@ -102,14 +115,17 @@ export function FeedPostCard({
   onChanged,
   onBlocked,
   reelSalonScope = false,
+  onDeleted,
 }: {
   post: FeedPost;
   onChanged?: (next: FeedPost) => void;
   onBlocked?: (salonId: string) => void;
   reelSalonScope?: boolean;
+  onDeleted?: (postId: string) => void;
 }) {
   const colors = useColors();
   const router = useRouter();
+  const { session } = useAuth();
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
   const video = post.media_type === "video";
@@ -117,6 +133,9 @@ export function FeedPostCard({
   const poster = video ? resolveShowcaseMedia(supabaseUrl, post.thumbnail_url) : uri;
   const place = salonPlaceLine(post.salon);
   const duration = formatReelDuration(post.duration_seconds);
+  const customerShare = post.author_role === "customer";
+  const displayName = customerShare ? post.author_display_name || "Müşteri" : post.salon.name;
+  const mine = Boolean(session?.user.id && session.user.id === post.author_user_id);
 
   async function like() {
     try {
@@ -138,8 +157,15 @@ export function FeedPostCard({
           <SalonAvatar salon={post.salon} size={40} />
         </Pressable>
         <Pressable style={{ flex: 1 }} onPress={() => router.push(`/musteri/salon/${post.salon.slug}`)}>
-          <Text style={{ color: colors.ink, fontWeight: "700" }}>{post.salon.name}</Text>
-          {place ? <Text style={{ color: colors.muted, fontSize: 12 }}>{place}</Text> : null}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <Text style={{ color: colors.ink, fontWeight: "700" }}>{displayName}</Text>
+            {customerShare ? <AuthorPill /> : null}
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>
+            {customerShare
+              ? [post.salon.name, post.staffName, place].filter(Boolean).join(" · ")
+              : place || post.salon.name}
+          </Text>
         </Pressable>
         <Pressable onPress={() => setMenu(true)} hitSlop={10}>
           <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700" }}>···</Text>
@@ -176,7 +202,7 @@ export function FeedPostCard({
       </View>
       {post.caption ? (
         <Text style={{ color: colors.ink, paddingHorizontal: 14, paddingTop: 8, lineHeight: 20 }}>
-          <Text style={{ fontWeight: "700" }}>{post.salon.name} </Text>
+          <Text style={{ fontWeight: "700" }}>{displayName} </Text>
           {post.caption}
         </Text>
       ) : null}
@@ -192,6 +218,18 @@ export function FeedPostCard({
           setMenu(false);
           confirmBlock(post.salon, onBlocked);
         }}
+        onDelete={
+          mine
+            ? () => {
+                setMenu(false);
+                confirmDeleteOwn(video ? "reel" : "post", async () => {
+                  await removeShowcaseMedia([post.media_url, post.thumbnail_url]);
+                  await deletePost(post);
+                  onDeleted?.(post.id);
+                });
+              }
+            : undefined
+        }
       />
       <ReportModal
         visible={report}
@@ -250,16 +288,50 @@ function Chip({ label }: { label: string }) {
   );
 }
 
+export function AuthorPill({ light = false }: { light?: boolean }) {
+  const colors = useColors();
+  return (
+    <View
+      style={{
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: light ? "rgba(255,255,255,0.45)" : colors.line,
+        backgroundColor: light ? "rgba(28,25,22,0.35)" : colors.paper,
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+      }}
+    >
+      <Text style={{ color: light ? "#FFFFFF" : colors.muted, fontSize: 11, fontWeight: "700" }}>Müşteri paylaşımı</Text>
+    </View>
+  );
+}
+
+export function confirmDeleteOwn(kind: "post" | "reel" | "story", onConfirm: () => Promise<void>) {
+  const title = kind === "story" ? "Hikayeyi sil" : kind === "reel" ? "Reeli sil" : "Gönderiyi sil";
+  Alert.alert(title, "Bu paylaşım Keşfet’ten kalkar.", [
+    { text: "Vazgeç", style: "cancel" },
+    {
+      text: "Sil",
+      style: "destructive",
+      onPress: () => {
+        void onConfirm().catch((caught) => Alert.alert("Silinemedi", caught instanceof Error ? caught.message : "Paylaşım silinemedi."));
+      },
+    },
+  ]);
+}
+
 export function SafetyMenu({
   visible,
   onClose,
   onReport,
   onBlock,
+  onDelete,
 }: {
   visible: boolean;
   onClose: () => void;
   onReport: () => void;
   onBlock: () => void;
+  onDelete?: () => void;
 }) {
   const colors = useColors();
   return (
@@ -268,6 +340,7 @@ export function SafetyMenu({
         <View style={{ backgroundColor: colors.card, padding: 16, gap: 8, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
           <ActionButton label="İçeriği bildir" tone="ghost" onPress={onReport} />
           <ActionButton label="Salonu engelle" tone="danger" onPress={onBlock} />
+          {onDelete ? <ActionButton label="Paylaşımı sil" tone="danger" onPress={onDelete} /> : null}
           <ActionButton label="Vazgeç" tone="ghost" onPress={onClose} />
         </View>
       </Pressable>
@@ -373,26 +446,33 @@ export function StoryViewer({
   group,
   onClose,
   onBlocked,
+  onDeleted,
 }: {
   group: StoryGroup | null;
   onClose: () => void;
   onBlocked?: (salonId: string) => void;
+  onDeleted?: (storyId: string) => void;
 }) {
   const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { session } = useAuth();
   const [index, setIndex] = useState(0);
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
   const stories = group?.stories ?? [];
-  const story: SalonStory | undefined = stories[index];
+  const story: StoryItem | undefined = stories[index];
   const width = Dimensions.get("window").width;
+  const customerShare = story?.author_role === "customer";
+  const displayName = customerShare ? story?.author_display_name || "Müşteri" : group?.salon.name;
+  const mine = Boolean(session?.user.id && story && session.user.id === story.author_user_id);
 
   useEffect(() => {
     setIndex(0);
   }, [group?.salon.id]);
 
   const uri = useMemo(() => resolveShowcaseMedia(supabaseUrl, story?.media_url), [story?.media_url]);
+  const poster = useMemo(() => resolveShowcaseMedia(supabaseUrl, story?.thumbnail_url), [story?.thumbnail_url]);
 
   if (!group || !story) return null;
 
@@ -408,7 +488,11 @@ export function StoryViewer({
   return (
     <Modal visible animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: "#1C1916" }}>
-        {uri ? <Image source={{ uri }} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+        {story.media_type === "video" && uri ? (
+          <StoryVideo uri={uri} poster={poster} />
+        ) : uri ? (
+          <Image source={{ uri }} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" />
+        ) : null}
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 10, gap: 10 }}>
           <View style={{ flexDirection: "row", gap: 4 }}>
             {stories.map((item, itemIndex) => (
@@ -425,7 +509,15 @@ export function StoryViewer({
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <SalonAvatar salon={group.salon} size={32} />
-            <Text style={{ color: "#FFFFFF", fontWeight: "700", flex: 1 }}>{group.salon.name}</Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{displayName}</Text>
+                {customerShare ? <AuthorPill light /> : null}
+              </View>
+              <Text style={{ color: "rgba(255,255,255,0.78)", fontSize: 12 }}>
+                {[group.salon.name, story.staffName, story.serviceName].filter(Boolean).join(" · ")}
+              </Text>
+            </View>
             <Pressable onPress={() => setMenu(true)} hitSlop={10}>
               <Text style={{ color: "#FFFFFF", fontSize: 22 }}>···</Text>
             </Pressable>
@@ -444,7 +536,7 @@ export function StoryViewer({
             label="Randevu al"
             onPress={() => {
               onClose();
-              router.push(bookingHref({ slug: group.salon.slug }));
+              router.push(bookingHref({ slug: group.salon.slug, serviceId: story.service_id, staffId: story.staff_id }));
             }}
           />
         </View>
@@ -462,6 +554,19 @@ export function StoryViewer({
               onClose();
             });
           }}
+          onDelete={
+            mine
+              ? () => {
+                  setMenu(false);
+                  confirmDeleteOwn("story", async () => {
+                    await removeShowcaseMedia([story.media_url, story.thumbnail_url]);
+                    await deleteStory(story);
+                    onDeleted?.(story.id);
+                    onClose();
+                  });
+                }
+              : undefined
+          }
         />
         <ReportModal
           visible={report}
@@ -472,5 +577,18 @@ export function StoryViewer({
         />
       </View>
     </Modal>
+  );
+}
+
+function StoryVideo({ uri, poster }: { uri: string; poster: string | null }) {
+  const player = useVideoPlayer(uri, (instance) => {
+    instance.loop = true;
+    instance.play();
+  });
+  return (
+    <View style={{ position: "absolute", width: "100%", height: "100%" }}>
+      {poster ? <Image source={{ uri: poster }} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+      <VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls={false} />
+    </View>
   );
 }

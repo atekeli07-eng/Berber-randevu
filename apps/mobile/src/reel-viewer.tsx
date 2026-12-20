@@ -13,8 +13,10 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { bookingHref, togglePostLike, type FeedPost } from "./showcase";
-import { ReportModal, SafetyMenu, SalonAvatar, confirmBlock } from "./showcase-ui";
+import { useAuth } from "./auth";
+import { removeShowcaseMedia } from "./media";
+import { bookingHref, deletePost, togglePostLike, type FeedPost } from "./showcase";
+import { AuthorPill, ReportModal, SafetyMenu, SalonAvatar, confirmBlock, confirmDeleteOwn } from "./showcase-ui";
 import { useColors } from "./theme-context";
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -25,12 +27,14 @@ export function ReelViewer({
   onClose,
   onChanged,
   onBlocked,
+  onDeleted,
 }: {
   reels: FeedPost[];
   startId?: string | null;
   onClose: () => void;
   onChanged?: (next: FeedPost) => void;
   onBlocked?: (salonId: string) => void;
+  onDeleted?: (postId: string) => void;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -83,6 +87,7 @@ export function ReelViewer({
             onClose={onClose}
             onChanged={onChanged}
             onBlocked={onBlocked}
+            onDeleted={onDeleted}
           />
         )}
       />
@@ -101,6 +106,7 @@ function ReelPage({
   onClose,
   onChanged,
   onBlocked,
+  onDeleted,
 }: {
   post: FeedPost;
   active: boolean;
@@ -112,11 +118,16 @@ function ReelPage({
   onClose: () => void;
   onChanged?: (next: FeedPost) => void;
   onBlocked?: (salonId: string) => void;
+  onDeleted?: (postId: string) => void;
 }) {
   const colors = useColors();
   const router = useRouter();
+  const { session } = useAuth();
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
+  const customerShare = post.author_role === "customer";
+  const displayName = customerShare ? post.author_display_name || "Müşteri" : post.salon.name;
+  const mine = Boolean(session?.user.id && session.user.id === post.author_user_id);
   const videoUri = resolveShowcaseMedia(supabaseUrl, post.media_url);
   const poster = resolveShowcaseMedia(supabaseUrl, post.thumbnail_url);
   const duration = formatReelDuration(post.duration_seconds);
@@ -183,7 +194,15 @@ function ReelPage({
           style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
         >
           <SalonAvatar salon={post.salon} size={36} />
-          <Text style={{ color: "#FFFFFF", fontWeight: "700", flex: 1 }}>{post.salon.name}</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{displayName}</Text>
+              {customerShare ? <AuthorPill light /> : null}
+            </View>
+            <Text style={{ color: "rgba(255,255,255,0.78)", fontSize: 12 }}>
+              {[post.salon.name, post.staffName].filter(Boolean).join(" · ")}
+            </Text>
+          </View>
         </Pressable>
         {post.caption ? <Text style={{ color: "#FFFFFF", lineHeight: 20 }}>{post.caption}</Text> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -209,6 +228,19 @@ function ReelPage({
           setMenu(false);
           confirmBlock(post.salon, onBlocked);
         }}
+        onDelete={
+          mine
+            ? () => {
+                setMenu(false);
+                confirmDeleteOwn("reel", async () => {
+                  await removeShowcaseMedia([post.media_url, post.thumbnail_url]);
+                  await deletePost(post);
+                  onDeleted?.(post.id);
+                  onClose();
+                });
+              }
+            : undefined
+        }
       />
       <ReportModal
         visible={report}

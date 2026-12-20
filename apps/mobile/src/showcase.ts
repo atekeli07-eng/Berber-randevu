@@ -1,5 +1,7 @@
 import {
+  customerShareDisplayName,
   salonAcceptsBookings,
+  showcaseAuthorRole,
   translateError,
   type ContentReportReason,
   type ContentReportTarget,
@@ -40,9 +42,14 @@ export type FeedPost = SalonPost & {
   liked: boolean;
 };
 
+export type StoryItem = SalonStory & {
+  staffName: string | null;
+  serviceName: string | null;
+};
+
 export type StoryGroup = {
   salon: ShowcaseSalon;
-  stories: SalonStory[];
+  stories: StoryItem[];
 };
 
 export type BlockedSalon = {
@@ -116,18 +123,7 @@ export async function loadFeedPosts(limit = 80): Promise<FeedPost[]> {
       const staff = one(row.staff as { name?: string } | { name?: string }[] | null);
       const service = one(row.service as { name?: string } | { name?: string }[] | null);
       return {
-        id: String(row.id),
-        salon_id: String(row.salon_id),
-        author_user_id: String(row.author_user_id),
-        staff_id: row.staff_id ? String(row.staff_id) : null,
-        service_id: row.service_id ? String(row.service_id) : null,
-        media_url: String(row.media_url),
-        media_type: row.media_type === "video" ? "video" : "image",
-        caption: row.caption ? String(row.caption) : null,
-        likes_count: Number(row.likes_count ?? 0),
-        thumbnail_url: row.thumbnail_url ? String(row.thumbnail_url) : null,
-        duration_seconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
-        created_at: String(row.created_at),
+        ...mapPostRow(row),
         salon,
         staffName: staff?.name ?? null,
         serviceName: service?.name ?? null,
@@ -140,7 +136,7 @@ export async function loadFeedPosts(limit = 80): Promise<FeedPost[]> {
 export async function loadActiveStories(): Promise<StoryGroup[]> {
   const { data, error } = await getSupabase()
     .from("salon_stories")
-    .select(`*, salon:salons(${SALON_FIELDS})`)
+    .select(`*, salon:salons(${SALON_FIELDS}), staff:staff(id, name), service:services(id, name)`)
     .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: true });
   if (error) throw new Error(translateError(error));
@@ -148,17 +144,12 @@ export async function loadActiveStories(): Promise<StoryGroup[]> {
   for (const raw of (data ?? []) as Array<Record<string, unknown>>) {
     const salon = asSalon(raw.salon);
     if (!salon || !salonIsDiscoverable(salon)) continue;
-    const story: SalonStory = {
-      id: String(raw.id),
-      salon_id: String(raw.salon_id),
-      author_user_id: String(raw.author_user_id),
-      media_url: String(raw.media_url),
-      media_type: raw.media_type === "video" ? "video" : "image",
-      caption: raw.caption ? String(raw.caption) : null,
-      thumbnail_url: raw.thumbnail_url ? String(raw.thumbnail_url) : null,
-      duration_seconds: raw.duration_seconds == null ? null : Number(raw.duration_seconds),
-      expires_at: String(raw.expires_at),
-      created_at: String(raw.created_at),
+    const staff = one(raw.staff as { name?: string } | { name?: string }[] | null);
+    const service = one(raw.service as { name?: string } | { name?: string }[] | null);
+    const story: StoryItem = {
+      ...mapStoryRow(raw),
+      staffName: staff?.name ?? null,
+      serviceName: service?.name ?? null,
     };
     const current = groups.get(salon.id);
     if (current) current.stories.push(story);
@@ -174,7 +165,7 @@ export async function loadActiveStories(): Promise<StoryGroup[]> {
 export async function loadSalonShowcase(slug: string): Promise<{
   salon: ShowcaseSalon;
   posts: FeedPost[];
-  stories: SalonStory[];
+  stories: StoryItem[];
   services: Service[];
   staff: Staff[];
 } | null> {
@@ -272,20 +263,7 @@ export async function loadOwnerPosts(salonId: string): Promise<SalonPost[]> {
     .eq("salon_id", salonId)
     .order("created_at", { ascending: false });
   if (error) throw new Error(translateError(error));
-  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
-    id: String(row.id),
-    salon_id: String(row.salon_id),
-    author_user_id: String(row.author_user_id),
-    staff_id: row.staff_id ? String(row.staff_id) : null,
-    service_id: row.service_id ? String(row.service_id) : null,
-    media_url: String(row.media_url),
-    media_type: row.media_type === "video" ? "video" : "image",
-    caption: row.caption ? String(row.caption) : null,
-    likes_count: Number(row.likes_count ?? 0),
-    thumbnail_url: row.thumbnail_url ? String(row.thumbnail_url) : null,
-    duration_seconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
-    created_at: String(row.created_at),
-  }));
+  return ((data ?? []) as Array<Record<string, unknown>>).map(mapPostRow);
 }
 
 export async function loadOwnerStories(salonId: string): Promise<SalonStory[]> {
@@ -296,18 +274,7 @@ export async function loadOwnerStories(salonId: string): Promise<SalonStory[]> {
     .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false });
   if (error) throw new Error(translateError(error));
-  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
-    id: String(row.id),
-    salon_id: String(row.salon_id),
-    author_user_id: String(row.author_user_id),
-    media_url: String(row.media_url),
-    media_type: row.media_type === "video" ? "video" : "image",
-    caption: row.caption ? String(row.caption) : null,
-    thumbnail_url: row.thumbnail_url ? String(row.thumbnail_url) : null,
-    duration_seconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
-    expires_at: String(row.expires_at),
-    created_at: String(row.created_at),
-  }));
+  return ((data ?? []) as Array<Record<string, unknown>>).map(mapStoryRow);
 }
 
 export async function publishPost(input: {
@@ -316,6 +283,8 @@ export async function publishPost(input: {
   caption: string | null;
   staffId: string | null;
   serviceId: string | null;
+  authorRole?: "salon" | "customer";
+  authorDisplayName?: string | null;
 }): Promise<void> {
   const supabase = getSupabase();
   const { data: userData } = await supabase.auth.getUser();
@@ -323,6 +292,8 @@ export async function publishPost(input: {
   const { error } = await supabase.from("salon_posts").insert({
     salon_id: input.salonId,
     author_user_id: userData.user.id,
+    author_role: input.authorRole ?? "salon",
+    author_display_name: input.authorDisplayName ?? null,
     staff_id: input.staffId,
     service_id: input.serviceId,
     media_url: input.mediaPath,
@@ -340,6 +311,8 @@ export async function publishReel(input: {
   caption: string | null;
   staffId: string | null;
   serviceId: string | null;
+  authorRole?: "salon" | "customer";
+  authorDisplayName?: string | null;
 }): Promise<void> {
   const supabase = getSupabase();
   const { data: userData } = await supabase.auth.getUser();
@@ -347,6 +320,8 @@ export async function publishReel(input: {
   const { error } = await supabase.from("salon_posts").insert({
     salon_id: input.salonId,
     author_user_id: userData.user.id,
+    author_role: input.authorRole ?? "salon",
+    author_display_name: input.authorDisplayName ?? null,
     staff_id: input.staffId,
     service_id: input.serviceId,
     media_url: input.mediaPath,
@@ -358,15 +333,32 @@ export async function publishReel(input: {
   if (error) throw new Error(translateError(error));
 }
 
-export async function publishStory(input: { salonId: string; mediaPath: string; caption: string | null }): Promise<void> {
+export async function publishStory(input: {
+  salonId: string;
+  mediaPath: string;
+  caption: string | null;
+  mediaType?: "image" | "video";
+  thumbnailPath?: string | null;
+  durationSeconds?: number | null;
+  staffId?: string | null;
+  serviceId?: string | null;
+  authorRole?: "salon" | "customer";
+  authorDisplayName?: string | null;
+}): Promise<void> {
   const supabase = getSupabase();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) throw new Error("Giriş yapın.");
   const { error } = await supabase.from("salon_stories").insert({
     salon_id: input.salonId,
     author_user_id: userData.user.id,
+    author_role: input.authorRole ?? "salon",
+    author_display_name: input.authorDisplayName ?? null,
+    staff_id: input.staffId ?? null,
+    service_id: input.serviceId ?? null,
     media_url: input.mediaPath,
-    media_type: "image",
+    media_type: input.mediaType ?? "image",
+    thumbnail_url: input.thumbnailPath ?? null,
+    duration_seconds: input.durationSeconds ?? null,
     caption: input.caption,
   });
   if (error) throw new Error(translateError(error));
@@ -380,6 +372,67 @@ export async function deletePost(post: Pick<SalonPost, "id" | "media_url">): Pro
 export async function deleteStory(story: Pick<SalonStory, "id" | "media_url">): Promise<void> {
   const { error } = await getSupabase().from("salon_stories").delete().eq("id", story.id);
   if (error) throw new Error(translateError(error));
+}
+
+export async function loadCustomerShareIdentity(): Promise<{ userId: string; displayName: string }> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Giriş yapın.");
+  const { data, error } = await supabase.from("customers").select("name").eq("id", userData.user.id).maybeSingle();
+  if (error) throw new Error(translateError(error));
+  return {
+    userId: userData.user.id,
+    displayName: customerShareDisplayName((data as { name?: string } | null)?.name),
+  };
+}
+
+export async function loadSalonTagOptions(salonId: string): Promise<{ staff: Staff[]; services: Service[] }> {
+  const supabase = getSupabase();
+  const [staff, services] = await Promise.all([
+    supabase.from("staff").select("*").eq("salon_id", salonId).eq("active", true).order("name"),
+    supabase.from("services").select("*").eq("salon_id", salonId).eq("active", true).order("sort_order"),
+  ]);
+  if (staff.error) throw new Error(translateError(staff.error));
+  if (services.error) throw new Error(translateError(services.error));
+  return { staff: (staff.data ?? []) as Staff[], services: (services.data ?? []) as Service[] };
+}
+
+function mapPostRow(row: Record<string, unknown>): SalonPost {
+  return {
+    id: String(row.id),
+    salon_id: String(row.salon_id),
+    author_user_id: String(row.author_user_id),
+    author_role: showcaseAuthorRole(row.author_role),
+    author_display_name: row.author_display_name ? String(row.author_display_name) : null,
+    staff_id: row.staff_id ? String(row.staff_id) : null,
+    service_id: row.service_id ? String(row.service_id) : null,
+    media_url: String(row.media_url),
+    media_type: row.media_type === "video" ? "video" : "image",
+    caption: row.caption ? String(row.caption) : null,
+    likes_count: Number(row.likes_count ?? 0),
+    thumbnail_url: row.thumbnail_url ? String(row.thumbnail_url) : null,
+    duration_seconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
+    created_at: String(row.created_at),
+  };
+}
+
+function mapStoryRow(row: Record<string, unknown>): SalonStory {
+  return {
+    id: String(row.id),
+    salon_id: String(row.salon_id),
+    author_user_id: String(row.author_user_id),
+    author_role: showcaseAuthorRole(row.author_role),
+    author_display_name: row.author_display_name ? String(row.author_display_name) : null,
+    staff_id: row.staff_id ? String(row.staff_id) : null,
+    service_id: row.service_id ? String(row.service_id) : null,
+    media_url: String(row.media_url),
+    media_type: row.media_type === "video" ? "video" : "image",
+    caption: row.caption ? String(row.caption) : null,
+    thumbnail_url: row.thumbnail_url ? String(row.thumbnail_url) : null,
+    duration_seconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
+    expires_at: String(row.expires_at),
+    created_at: String(row.created_at),
+  };
 }
 
 export function bookingHref(input: { slug: string; serviceId?: string | null; staffId?: string | null }): string {
