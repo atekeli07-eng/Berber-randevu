@@ -7,6 +7,7 @@ import { loadAccess, loadSalonGraph } from "@/src/data";
 import { getSupabase } from "@/src/supabase";
 import { translateError } from "@berber/shared";
 import { useColors } from "@/src/theme-context";
+import { BackLink } from "@/src/menu-sheet";
 import { ActionButton, FormScroll, ScreenTitle } from "@/src/ui";
 
 export default function StaffListScreen() {
@@ -66,6 +67,7 @@ export default function StaffListScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
       <FormScroll contentContainerStyle={{ padding: 20, gap: 10 }}>
+        <BackLink onPress={() => router.replace("/panel/profil")} />
         <ScreenTitle title="Ekip" kicker="PERSONEL" />
         <Text style={{ color: colors.muted }}>Her berberin kendi takvimi vardır. Yeni kayıt pazartesi–cumartesi 09:00–19:00 ile açılır.</Text>
         {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}

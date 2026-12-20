@@ -11,8 +11,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Image, Modal, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  askShowcasePhotoSource,
-  askShowcaseVideoSource,
   pickShowcasePhoto,
   pickShowcaseVideo,
   removeShowcaseMedia,
@@ -115,17 +113,13 @@ export function ShowcaseComposer({
     [salonQuery, salons],
   );
 
-  async function pickMedia() {
+  async function pickMedia(source: "camera" | "gallery") {
     setError(null);
     try {
       if (format === "reel") {
-        const source = await askShowcaseVideoSource();
-        if (!source) return;
         setAsset(await pickShowcaseVideo(source));
         return;
       }
-      const source = await askShowcasePhotoSource();
-      if (!source) return;
       setAsset(await pickShowcasePhoto(source));
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Medya seçilemedi.";
@@ -277,11 +271,14 @@ export function ShowcaseComposer({
           </View>
           {format === "reel" ? <Text style={{ color: colors.muted }}>En fazla 60 saniye ve 35 MB.</Text> : null}
           {format === "story" ? <Text style={{ color: colors.muted }}>Hikaye 24 saat görünür.</Text> : null}
-          <ActionButton
-            label={asset ? "Medyayı değiştir" : format === "reel" ? "Video seç" : "Fotoğraf seç"}
-            tone="ghost"
-            onPress={() => void pickMedia()}
-          />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <ActionButton label="Kamera ile çek" onPress={() => void pickMedia("camera")} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <ActionButton label="Galeriden seç" tone="ghost" onPress={() => void pickMedia("gallery")} />
+            </View>
+          </View>
           {asset ? (
             format === "reel" ? (
               <View style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 14 }}>

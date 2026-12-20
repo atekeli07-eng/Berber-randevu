@@ -17,6 +17,7 @@ import { pickAndUploadSalonImage } from "@/src/media";
 import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
+import { BackLink } from "@/src/menu-sheet";
 import { ActionButton, FormScroll, ScreenTitle } from "@/src/ui";
 
 export default function SettingsScreen() {
@@ -168,6 +169,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <FormScroll contentContainerStyle={styles.content}>
+        <BackLink onPress={() => router.replace("/panel/profil")} />
         <ScreenTitle title="Ayarlar" kicker={role === "staff" ? "PERSONEL" : (salon?.city ?? "SALON")} />
         {role === "staff" ? <Text style={styles.muted}>Bu hesap yalnızca kendi randevularınızı görür. Salon ayarları sahibe aittir.</Text> : null}
         {role === "owner" && logoUrl ? <Image source={{ uri: logoUrl }} style={styles.logo} /> : null}

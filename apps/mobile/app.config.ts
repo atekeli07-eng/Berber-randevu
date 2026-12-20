@@ -39,7 +39,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: "com.berberimrandevu.app",
     versionCode: 1,
     softwareKeyboardLayoutMode: "resize",
-    permissions: ["READ_CALENDAR", "WRITE_CALENDAR", "CAMERA", "RECORD_AUDIO"],
+    permissions: [
+      "READ_CALENDAR",
+      "WRITE_CALENDAR",
+      "CAMERA",
+      "RECORD_AUDIO",
+      "READ_MEDIA_IMAGES",
+      "READ_MEDIA_VIDEO",
+      "READ_EXTERNAL_STORAGE",
+    ],
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundImage: "./assets/adaptive-icon-background.png",

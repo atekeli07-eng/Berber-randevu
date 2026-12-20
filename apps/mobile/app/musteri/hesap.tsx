@@ -8,6 +8,7 @@ import { loadBlockedSalons, unblockSalon, type BlockedSalon } from "@/src/showca
 import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
+import { BackLink } from "@/src/menu-sheet";
 import { ActionButton, FormScroll } from "@/src/ui";
 
 export default function CustomerAccount() {
@@ -73,6 +74,7 @@ export default function CustomerAccount() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <FormScroll contentContainerStyle={styles.body}>
+        <BackLink onPress={() => router.replace("/musteri/profil")} />
         <Text style={styles.title}>Hesap</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {info ? <Text style={styles.info}>{info}</Text> : null}

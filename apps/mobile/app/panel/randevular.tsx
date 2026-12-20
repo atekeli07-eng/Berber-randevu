@@ -7,10 +7,11 @@ import { loadAppointments, loadSalonGraph, todayInSalon, type MobileAppointment 
 import { DeskSheets } from "@/src/desk-form";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
+import { BackLink } from "@/src/menu-sheet";
 import { ActionButton, FormScroll, ScreenTitle } from "@/src/ui";
 import type { Salon } from "@berber/shared";
 
-export default function AppointmentsScreen() {
+export default function AppointmentsScreen({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const params = useLocalSearchParams<{ ad?: string; tel?: string }>();
   const colors = useColors();
@@ -62,7 +63,7 @@ export default function AppointmentsScreen() {
   const today = salon ? todayInSalon(salon) : null;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
+    <SafeAreaView style={styles.safe} edges={embedded ? [] : ["top"]}>
       <FormScroll
         contentContainerStyle={styles.content}
         refreshControl={
@@ -78,6 +79,7 @@ export default function AppointmentsScreen() {
           />
         }
       >
+        {embedded ? null : <BackLink onPress={() => router.replace("/panel/randevu")} />}
         <ScreenTitle title="Randevular" kicker={date && salon ? formatDayHeading(date, salon.timezone) : "GÜN"} />
         <View style={styles.actions}>
           <View style={styles.action}>

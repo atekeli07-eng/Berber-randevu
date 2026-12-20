@@ -34,7 +34,7 @@ export default function CustomerShareScreen() {
           setOpen(false);
           router.back();
         }}
-        onPublished={() => router.replace("/musteri")}
+        onPublished={() => router.replace("/musteri/profil")}
       />
     </View>
   );
