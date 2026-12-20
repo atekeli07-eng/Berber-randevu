@@ -16,7 +16,7 @@ import {
   type FeedPost,
   type ShowcaseSalon,
 } from "@/src/showcase";
-import { CommentsSheet, LikersSheet } from "@/src/showcase-ui";
+import { CommentsSheet, FollowerCount, LikersSheet } from "@/src/showcase-ui";
 import { useTabScrollPadding } from "@/src/tab-padding";
 import { useColors } from "@/src/theme-context";
 import { ActionButton } from "@/src/ui";
@@ -135,6 +135,7 @@ export default function SalonProfileScreen() {
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700" }}>{salon.name}</Text>
               <Text style={{ color: colors.muted }}>{salonPlaceLine(salon) || "Konum yok"}</Text>
+              <FollowerCount count={salon.followers_count} muted />
               <Text style={{ color: colors.muted }}>
                 {salonPosts.length} paylaşım · {salonStories.length} hikaye · {customerPosts.length + customerStories.length} müşteri etiketi
               </Text>

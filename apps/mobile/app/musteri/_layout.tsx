@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useAuth } from "@/src/auth";
 import { loadCustomer } from "@/src/customer";
+import { resolveAvatarUri } from "@/src/social";
 import { registerCustomerPush } from "@/src/reminders";
 import { AppTabBar, type TabProfile } from "@/src/tab-bar";
 import { useColors } from "@/src/theme-context";
@@ -20,9 +21,14 @@ export default function CustomerLayout() {
   useEffect(() => {
     if (!session || bare) return;
     void loadCustomer()
-      .then((person) => setProfile({ initial: (person?.name || "M").slice(0, 1) }))
+      .then((person) =>
+        setProfile({
+          initial: (person?.name || "M").slice(0, 1),
+          uri: resolveAvatarUri(person?.avatar_url),
+        }),
+      )
       .catch(() => undefined);
-  }, [bare, session]);
+  }, [bare, path, session]);
   if (!ready) return null;
   if (!session && !bare) return <Redirect href="/baslangic" />;
   if (bare) return <Slot />;

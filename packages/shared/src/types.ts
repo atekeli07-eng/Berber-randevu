@@ -30,6 +30,8 @@ export type Salon = {
   payment_code?: string | null;
   /** Müşterinin uygulamada salonu bulduğu 6 haneli kod. */
   referral_code?: string | null;
+  /** Takipçi sayısı. salon_follows tetikleyicisi günceller. */
+  followers_count?: number;
   created_at: string;
   updated_at: string;
 };

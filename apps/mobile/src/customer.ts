@@ -28,6 +28,7 @@ export type CustomerProfile = {
   id: string;
   name: string;
   phone: string;
+  avatar_url?: string | null;
 };
 
 export type CustomerAppointment = {
@@ -97,9 +98,34 @@ export async function loadCustomer(): Promise<CustomerProfile | null> {
   const supabase = getSupabase();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) return null;
-  const { data, error } = await supabase.from("customers").select("id, name, phone").eq("id", userData.user.id).maybeSingle();
+  const [{ data, error }, profile] = await Promise.all([
+    supabase.from("customers").select("id, name, phone").eq("id", userData.user.id).maybeSingle(),
+    supabase.from("user_profiles").select("avatar_url, display_name").eq("user_id", userData.user.id).maybeSingle(),
+  ]);
   if (error) throw new Error(translateError(error));
-  return (data as CustomerProfile | null) ?? null;
+  if (!data) return null;
+  const row = data as CustomerProfile;
+  const publicProfile = profile.data as { avatar_url?: string | null; display_name?: string | null } | null;
+  return {
+    ...row,
+    name: publicProfile?.display_name?.trim() || row.name,
+    avatar_url: publicProfile?.avatar_url ?? null,
+  };
+}
+
+export async function updateCustomerProfile(input: { name: string; phone: string }): Promise<CustomerProfile> {
+  const name = normalizePersonName(input.name);
+  const phone = normalizeTurkishMobile(input.phone);
+  if (!name) throw new Error("Ad soyad en az 2 harf olmalı.");
+  if (!phone) throw new Error("Cep telefonunu 05xx xxx xx xx biçiminde girin.");
+  const supabase = getSupabase();
+  const { error } = await supabase.rpc("update_customer_profile", { p_name: name, p_phone: phone });
+  if (error) throw new Error(translateError(error));
+  const { error: authError } = await supabase.auth.updateUser({ data: { full_name: name, phone } });
+  if (authError) throw new Error(translateError(authError));
+  const next = await loadCustomer();
+  if (!next) throw new Error("Profil okunamadı.");
+  return next;
 }
 
 export async function loadLinkedSalons(): Promise<Salon[]> {
