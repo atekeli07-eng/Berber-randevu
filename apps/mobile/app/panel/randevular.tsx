@@ -95,7 +95,7 @@ export default function AppointmentsScreen({ embedded = false }: { embedded?: bo
           <DayNav label="Sonraki gün" active={false} onPress={() => date && void load(addCalendarDays(date, 1))} />
         </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {rows.length === 0 ? <Text style={styles.muted}>Bu günde randevu yok.</Text> : null}
+        {rows.length === 0 ? <Text style={styles.muted}>Randevu yok</Text> : null}
         {rows.map((item) => (
           <Pressable
             key={item.id}

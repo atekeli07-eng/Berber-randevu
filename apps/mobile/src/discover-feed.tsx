@@ -99,7 +99,7 @@ export function DiscoverFeed({
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Salon, şehir, hizmet veya yazı ara"
+            placeholder="Ara"
             placeholderTextColor={colors.muted}
             style={{
               backgroundColor: colors.card,
@@ -198,41 +198,10 @@ export function DiscoverFeed({
           />
         ))}
         {visiblePosts.length === 0 ? (
-          <View style={{ padding: 24, gap: 12 }}>
-            <Text style={{ color: colors.ink, fontSize: 20, fontWeight: "700" }}>
+          <View style={{ padding: 28, gap: 14 }}>
+            <Text style={{ color: colors.muted, textAlign: "center" }}>
               {mediaFilter === "reels" ? "Henüz reel yok" : mediaFilter === "photos" ? "Henüz fotoğraf yok" : "Henüz paylaşım yok"}
             </Text>
-            <Text style={{ color: colors.muted, lineHeight: 20 }}>
-              {mediaFilter === "reels"
-                ? "Salonlar ve müşteriler kısa video paylaşınca burada görünür."
-                : mediaFilter === "photos"
-                  ? "Salonlar ve müşteriler fotoğraf paylaşınca burada görünür."
-                  : "Salonlar ve müşteriler fotoğraf veya kısa video paylaşınca burada görünür."}
-            </Text>
-            {audience === "customer"
-              ? visibleSalons.slice(0, 6).map((salon) => (
-                  <Pressable
-                    key={salon.id}
-                    onPress={() => router.push(`/musteri/salon/${salon.slug}`)}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 10,
-                      backgroundColor: colors.card,
-                      borderRadius: 16,
-                      borderWidth: 1,
-                      borderColor: colors.line,
-                      padding: 10,
-                    }}
-                  >
-                    <SalonAvatar salon={salon} ring={visibleStories.some((group) => group.salon.id === salon.id)} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: colors.ink, fontWeight: "700" }}>{salon.name}</Text>
-                      <Text style={{ color: colors.muted }}>{salonPlaceLine(salon) || "Konum yok"}</Text>
-                    </View>
-                  </Pressable>
-                ))
-              : null}
             {audience === "customer" ? (
               <ActionButton
                 label="Randevu al"

@@ -75,7 +75,6 @@ export default function SalonSignupScreen() {
       <FormScroll contentContainerStyle={styles.body}>
         <BrandMark />
         <ScreenTitle title="Salonunuzu açın" kicker="SALON KAYDI" />
-        <Text style={styles.muted}>Kayıtla salon hesabınız oluşur. Panele bu e-posta ile girersiniz.</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {info ? <Text style={styles.info}>{info}</Text> : null}
         <Text style={styles.label}>Tabeladaki salon adı</Text>

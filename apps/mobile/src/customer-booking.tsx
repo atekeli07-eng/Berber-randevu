@@ -167,7 +167,6 @@ export function CustomerBooking({
         <Line label="Berber" value={result.staff_name} />
         <Line label="Zaman" value={formatLongDate(new Date(result.starts_at), salon.timezone)} />
         <Line label="Saat" value={formatSlotTime(new Date(result.starts_at), salon.timezone)} />
-        <Text style={{ color: colors.muted, marginTop: 8 }}>Randevu salon paneline düştü. Randevularım listesinde de görünür.</Text>
         <ActionButton
           label="Takvime ekle"
           tone="ghost"
@@ -192,11 +191,11 @@ export function CustomerBooking({
 
   const titles = ["Hizmet Seçin", "Çalışan Seçin", "Tarih Seçin", "Saat Seçin", "Bilgileriniz"];
   const hints = [
-    "Almak istediğiniz hizmeti seçin",
-    "Randevunuz için berberinizi seçin",
-    "Randevu tarihini seçin",
+    "",
+    "",
+    "",
     date ? `${formatDateLine(date)} • ${anyStaff ? "Farketmez" : (barber?.name ?? "")}` : "",
-    "Adınızı ve telefon numaranızı girin",
+    "",
   ];
 
   return (
@@ -204,7 +203,7 @@ export function CustomerBooking({
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 120 }}>
       <Text style={{ color: colors.metal, fontSize: 30, fontFamily: headingFont }}>{salon.name}</Text>
       <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>{titles[step]}</Text>
-      <Text style={{ color: colors.muted }}>{hints[step]}</Text>
+      {hints[step] ? <Text style={{ color: colors.muted }}>{hints[step]}</Text> : null}
       {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
 
       {step === 0
@@ -237,7 +236,6 @@ export function CustomerBooking({
             style={card(colors.card, colors.line)}
           >
             <Text style={{ color: colors.ink, fontWeight: "700" }}>Farketmez</Text>
-            <Text style={{ color: colors.muted }}>Müsait berbere otomatik yönlendirilir</Text>
           </Pressable>
           {staff.map((item) => (
             <Pressable

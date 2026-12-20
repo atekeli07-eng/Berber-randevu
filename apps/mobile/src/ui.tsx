@@ -7,11 +7,11 @@ import { useColors, useTheme } from "./theme-context";
 export function ScreenTitle({ kicker, title }: { kicker?: string; title: string }) {
   const { colors } = useTheme();
   return (
-    <View style={{ gap: 4, marginBottom: 16 }}>
+    <View style={{ gap: 2, marginBottom: 18 }}>
       {kicker ? (
-        <Text style={{ color: colors.gold, fontSize: 12, fontWeight: "700", letterSpacing: 1.4 }}>{kicker}</Text>
+        <Text style={{ color: colors.gold, fontSize: 11, fontWeight: "700", letterSpacing: 1.6 }}>{kicker}</Text>
       ) : null}
-      <Text style={{ color: colors.ink, fontSize: 36, fontFamily: headingFont }}>{title}</Text>
+      <Text style={{ color: colors.ink, fontSize: 32, fontFamily: headingFont }}>{title}</Text>
     </View>
   );
 }
@@ -153,9 +153,9 @@ export function ActionButton({
       onPress={onPress}
       style={{
         backgroundColor: background,
-        borderRadius: 999,
+        borderRadius: 14,
         paddingHorizontal: 16,
-        paddingVertical: 12,
+        paddingVertical: 13,
         alignItems: "center",
         borderWidth: tone === "ghost" ? 1 : 0,
         borderColor: colors.line,

@@ -140,7 +140,7 @@ export default function TodayScreen({ embedded = false }: { embedded?: boolean }
           ))}
         </ScrollView>
         {visible.filter((item) => item.status === "booked" || item.status === "done").length === 0 ? (
-          <Text style={styles.muted}>Bugün listelenecek randevu yok.</Text>
+          <Text style={styles.muted}>Bugün randevu yok</Text>
         ) : null}
         {visible
           .filter((item) => item.status === "booked" || item.status === "done")
@@ -159,7 +159,6 @@ export default function TodayScreen({ embedded = false }: { embedded?: boolean }
         {selected ? (
           <View style={styles.card}>
             <Text style={styles.name}>Boş saatler · {selected.name}</Text>
-            <Text style={styles.muted}>30 dakikalık bir hizmet için bugün kalan başlangıçlar.</Text>
             <Text style={styles.slots}>
               {openSlots.length === 0
                 ? "Bugün boş saat kalmadı."
@@ -167,7 +166,7 @@ export default function TodayScreen({ embedded = false }: { embedded?: boolean }
             </Text>
           </View>
         ) : (
-          <Text style={styles.muted}>Boş saatleri görmek için bir berber seçin.</Text>
+          <Text style={styles.muted}>Berber seçin</Text>
         )}
       </ScrollView>
     </SafeAreaView>

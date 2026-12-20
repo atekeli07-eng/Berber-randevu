@@ -245,7 +245,7 @@ export function ShowcaseComposer({
               [
                 { id: "post", label: "Gönderi" },
                 { id: "reel", label: "Reel" },
-                { id: "story", label: "Hikaye (24 saat)" },
+                { id: "story", label: "Hikaye" },
               ] as const
             ).map((item) => (
               <Pressable
@@ -269,14 +269,12 @@ export function ShowcaseComposer({
               </Pressable>
             ))}
           </View>
-          {format === "reel" ? <Text style={{ color: colors.muted }}>En fazla 60 saniye ve 35 MB.</Text> : null}
-          {format === "story" ? <Text style={{ color: colors.muted }}>Hikaye 24 saat görünür.</Text> : null}
           <View style={{ flexDirection: "row", gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <ActionButton label="Kamera ile çek" onPress={() => void pickMedia("camera")} />
+              <ActionButton label="Kamera" onPress={() => void pickMedia("camera")} />
             </View>
             <View style={{ flex: 1 }}>
-              <ActionButton label="Galeriden seç" tone="ghost" onPress={() => void pickMedia("gallery")} />
+              <ActionButton label="Galeri" tone="ghost" onPress={() => void pickMedia("gallery")} />
             </View>
           </View>
           {asset ? (
@@ -296,7 +294,7 @@ export function ShowcaseComposer({
               <TextInput
                 value={salonQuery}
                 onChangeText={setSalonQuery}
-                placeholder="Salon, şehir veya ilçe ara"
+                placeholder="Salon ara"
                 placeholderTextColor={colors.muted}
                 style={inputStyle(colors)}
               />
@@ -342,7 +340,7 @@ export function ShowcaseComposer({
                 }}
               >
                 <Text style={{ color: colors.ink, fontWeight: "700", flex: 1 }}>
-                  {tagSummary || "Berber / hizmet ekle (isteğe bağlı)"}
+                  {tagSummary || "Etiket ekle"}
                 </Text>
                 <Text style={{ color: colors.muted, fontWeight: "700" }}>{tagsOpen ? "Gizle" : "Ekle"}</Text>
               </Pressable>
@@ -378,7 +376,7 @@ export function ShowcaseComposer({
           <TextInput
             value={caption}
             onChangeText={setCaption}
-            placeholder="İsteğe bağlı açıklama"
+            placeholder="Açıklama"
             placeholderTextColor={colors.muted}
             style={inputStyle(colors)}
           />

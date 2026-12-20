@@ -1,7 +1,5 @@
 import {
   CONTENT_REPORT_REASONS,
-  formatCommentCountTr,
-  formatLikeCountTr,
   formatReelDuration,
   formatRelativeTimeTr,
   parsePostComment,
@@ -187,16 +185,13 @@ export function FeedPostCard({
   }
 
   return (
-    <View style={{ backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.line, paddingBottom: 14 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, gap: 10 }}>
+    <View style={{ backgroundColor: colors.paper, paddingBottom: 18 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 12, gap: 10 }}>
         <Pressable onPress={openSalon}>
-          <SalonAvatar salon={post.salon} size={40} />
+          <SalonAvatar salon={post.salon} size={36} />
         </Pressable>
         <Pressable style={{ flex: 1 }} onPress={openSalon}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <Text style={{ color: colors.ink, fontWeight: "700" }}>{displayName}</Text>
-            {customerShare ? <AuthorPill /> : null}
-          </View>
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>{displayName}</Text>
           <Text style={{ color: colors.muted, fontSize: 12 }}>
             {customerShare
               ? [post.salon.name, post.staffName, place].filter(Boolean).join(" · ")
@@ -204,7 +199,7 @@ export function FeedPostCard({
           </Text>
         </Pressable>
         <Pressable onPress={() => setMenu(true)} hitSlop={10}>
-          <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700" }}>···</Text>
+          <Text style={{ color: colors.ink, fontSize: 20, fontWeight: "700" }}>···</Text>
         </Pressable>
       </View>
       {video ? (
@@ -216,36 +211,46 @@ export function FeedPostCard({
       ) : (
         <View style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: colors.line }} />
       )}
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: 12, gap: 10 }}>
-        <Pressable onPress={() => void like()} hitSlop={8}>
-          <Text style={{ fontSize: 22, color: post.liked ? colors.bad : colors.ink }}>{post.liked ? "♥" : "♡"}</Text>
-        </Pressable>
-        <Pressable onPress={() => setLikersOpen(true)} hitSlop={8}>
-          <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatLikeCountTr(post.likes_count)}</Text>
-        </Pressable>
-        <Pressable onPress={() => setCommentsOpen(true)} hitSlop={8}>
-          <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatCommentCountTr(post.comments_count)}</Text>
-        </Pressable>
-        <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {post.staffName ? <Chip label={post.staffName} /> : null}
-          {post.serviceName ? <Chip label={post.serviceName} /> : null}
+      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 12, gap: 16 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Pressable onPress={() => void like()} hitSlop={8}>
+            <Text style={{ fontSize: 22, color: post.liked ? colors.bad : colors.ink }}>{post.liked ? "♥" : "♡"}</Text>
+          </Pressable>
+          <Pressable onPress={() => setLikersOpen(true)} hitSlop={8}>
+            <Text style={{ color: colors.ink, fontWeight: "600" }}>{post.likes_count}</Text>
+          </Pressable>
         </View>
+        <Pressable onPress={() => setCommentsOpen(true)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Text style={{ fontSize: 18, color: colors.ink }}>💬</Text>
+          <Text style={{ color: colors.ink, fontWeight: "600" }}>{post.comments_count}</Text>
+        </Pressable>
+        <View style={{ flex: 1 }} />
         {salonView ? null : (
           <Pressable
             onPress={() => router.push(bookingHref({ slug: post.salon.slug, serviceId: post.service_id, staffId: post.staff_id }))}
-            style={{ backgroundColor: colors.metal, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}
+            style={{ backgroundColor: colors.ink, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 }}
           >
-            <Text style={{ color: colors.onMetal, fontWeight: "700" }}>Randevu al</Text>
+            <Text style={{ color: colors.onDark, fontWeight: "700" }}>Randevu al</Text>
           </Pressable>
         )}
       </View>
-      {post.caption ? (
-        <Text style={{ color: colors.ink, paddingHorizontal: 14, paddingTop: 8, lineHeight: 20 }}>
-          <Text style={{ fontWeight: "700" }}>{displayName} </Text>
-          {post.caption}
+      {post.caption || post.staffName || post.serviceName ? (
+        <Text style={{ color: colors.ink, paddingHorizontal: 16, paddingTop: 8, lineHeight: 20 }}>
+          {post.caption ? (
+            <>
+              <Text style={{ fontWeight: "700" }}>{displayName} </Text>
+              {post.caption}
+            </>
+          ) : null}
+          {post.staffName || post.serviceName ? (
+            <Text style={{ color: colors.muted }}>
+              {post.caption ? "\n" : ""}
+              {[post.staffName, post.serviceName].filter(Boolean).join(" · ")}
+            </Text>
+          ) : null}
         </Text>
       ) : null}
-      <Text style={{ color: colors.muted, paddingHorizontal: 14, paddingTop: 6, fontSize: 12 }}>{formatRelativeTimeTr(post.created_at)}</Text>
+      <Text style={{ color: colors.muted, paddingHorizontal: 16, paddingTop: 6, fontSize: 12 }}>{formatRelativeTimeTr(post.created_at)}</Text>
       <SafetyMenu
         visible={menu}
         onClose={() => setMenu(false)}
@@ -324,15 +329,6 @@ export function ReelPoster({ uri, duration }: { uri: string | null; duration?: s
           <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{duration}</Text>
         </View>
       ) : null}
-    </View>
-  );
-}
-
-function Chip({ label }: { label: string }) {
-  const colors = useColors();
-  return (
-    <View style={{ borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 8, paddingVertical: 4 }}>
-      <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
     </View>
   );
 }
@@ -756,7 +752,7 @@ export function CommentsSheet({
             </View>
           ) : (
             <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 12 }}>
-              {comments.length === 0 ? <Text style={{ color: colors.muted }}>Henüz yorum yok. İlk yorumu siz yazın.</Text> : null}
+              {comments.length === 0 ? <Text style={{ color: colors.muted }}>Henüz yorum yok</Text> : null}
               {comments.map((comment) => {
                 const mine = uid === comment.author_user_id;
                 const salonAuthor = comment.author_role === "salon";

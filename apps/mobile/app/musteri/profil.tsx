@@ -1,4 +1,4 @@
-import { formatCommentCountTr, formatLikeCountTr, formatReelDuration, resolveShowcaseMedia } from "@berber/shared";
+import { formatReelDuration, resolveShowcaseMedia } from "@berber/shared";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
@@ -59,7 +59,7 @@ export default function CustomerProfileScreen() {
         <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700" }}>{name}</Text>
         <Text style={{ color: colors.muted }}>{posts.length} paylaşım</Text>
         {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
-        {posts.length === 0 ? <Text style={{ color: colors.muted }}>Henüz paylaşımınız yok. Alttaki + ile gönderi, reel veya hikaye paylaşabilirsiniz.</Text> : null}
+        {posts.length === 0 ? <Text style={{ color: colors.muted }}>Henüz paylaşım yok</Text> : null}
         {posts.map((post) => {
           const video = post.media_type === "video";
           const uri = resolveShowcaseMedia(process.env.EXPO_PUBLIC_SUPABASE_URL, video ? post.thumbnail_url || post.media_url : post.media_url);
@@ -81,10 +81,10 @@ export default function CustomerProfileScreen() {
               {post.caption ? <Text style={{ color: colors.ink, padding: 10 }}>{post.caption}</Text> : null}
               <View style={{ flexDirection: "row", gap: 16, paddingHorizontal: 10, paddingBottom: 12 }}>
                 <Pressable onPress={() => setLikersPost(post)}>
-                  <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatLikeCountTr(post.likes_count)}</Text>
+                  <Text style={{ color: colors.ink, fontWeight: "600" }}>♡ {post.likes_count}</Text>
                 </Pressable>
                 <Pressable onPress={() => setCommentsPost(post)}>
-                  <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatCommentCountTr(post.comments_count)}</Text>
+                  <Text style={{ color: colors.ink, fontWeight: "600" }}>💬 {post.comments_count}</Text>
                 </Pressable>
               </View>
             </View>

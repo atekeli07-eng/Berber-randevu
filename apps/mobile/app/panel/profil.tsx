@@ -1,4 +1,4 @@
-import { formatCommentCountTr, formatLikeCountTr, formatReelDuration, resolveSalonImage, resolveShowcaseMedia, salonPlaceLine } from "@berber/shared";
+import { formatReelDuration, resolveSalonImage, resolveShowcaseMedia, salonPlaceLine } from "@berber/shared";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
@@ -141,7 +141,7 @@ export default function SalonProfileScreen() {
         ) : null}
         {salon?.description ? <Text style={{ color: colors.ink, lineHeight: 20 }}>{salon.description}</Text> : null}
         {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
-        {role === "staff" ? <Text style={{ color: colors.muted }}>Vitrin paylaşımlarını salon sahibi yönetir.</Text> : null}
+        {role === "staff" ? <Text style={{ color: colors.muted }}>Yalnızca salon sahibi</Text> : null}
         {role === "owner" ? (
           <>
             <View style={{ flexDirection: "row", backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 4, gap: 4 }}>
@@ -163,7 +163,7 @@ export default function SalonProfileScreen() {
             {section === "mine" ? (
               <>
                 <Text style={{ color: colors.ink, fontWeight: "700" }}>Aktif hikayeler</Text>
-                {salonStories.length === 0 ? <Text style={{ color: colors.muted }}>Şu anda açık hikaye yok.</Text> : null}
+                {salonStories.length === 0 ? <Text style={{ color: colors.muted }}>Açık hikaye yok</Text> : null}
                 {salonStories.map((story) => (
                   <StoryCard
                     key={story.id}
@@ -174,7 +174,7 @@ export default function SalonProfileScreen() {
                   />
                 ))}
                 <Text style={{ color: colors.ink, fontWeight: "700" }}>Gönderiler ve reeller</Text>
-                {salonPosts.length === 0 ? <Text style={{ color: colors.muted }}>Henüz paylaşım yok.</Text> : null}
+                {salonPosts.length === 0 ? <Text style={{ color: colors.muted }}>Henüz paylaşım yok</Text> : null}
                 {salonPosts.map((post) => (
                   <OwnerPostCard
                     key={post.id}
@@ -188,8 +188,7 @@ export default function SalonProfileScreen() {
               </>
             ) : (
               <>
-                <Text style={{ color: colors.muted }}>Müşterilerin salonunuzu etiketlediği paylaşımlar. İstemediğinizi kaldırabilirsiniz.</Text>
-                {customerStories.length === 0 && customerPosts.length === 0 ? <Text style={{ color: colors.muted }}>Henüz müşteri etiketi yok.</Text> : null}
+                {customerStories.length === 0 && customerPosts.length === 0 ? <Text style={{ color: colors.muted }}>Henüz etiket yok</Text> : null}
                 {customerStories.map((story) => (
                   <StoryCard
                     key={story.id}
@@ -285,10 +284,10 @@ function OwnerPostCard({
       {post.caption ? <Text style={{ color: colors.ink, padding: 10 }}>{post.caption}</Text> : null}
       <View style={{ flexDirection: "row", gap: 16, paddingHorizontal: 10, paddingBottom: 8 }}>
         <Pressable onPress={onLikers}>
-          <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatLikeCountTr(post.likes_count)}</Text>
+          <Text style={{ color: colors.ink, fontWeight: "600" }}>♡ {post.likes_count}</Text>
         </Pressable>
         <Pressable onPress={onComments}>
-          <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatCommentCountTr(post.comments_count)}</Text>
+          <Text style={{ color: colors.ink, fontWeight: "600" }}>💬 {post.comments_count}</Text>
         </Pressable>
       </View>
       <View style={{ padding: 10 }}>

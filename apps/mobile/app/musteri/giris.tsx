@@ -44,7 +44,6 @@ export default function CustomerLogin() {
       <FormScroll center contentContainerStyle={styles.body}>
         <BrandMark />
         <Text style={styles.title}>Müşteri girişi</Text>
-        <Text style={styles.muted}>Telefon ve kayıtta belirlediğiniz şifre.</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>Telefon</Text>
         <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />

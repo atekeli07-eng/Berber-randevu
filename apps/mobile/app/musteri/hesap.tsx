@@ -82,7 +82,7 @@ export default function CustomerAccount() {
         <TextInput style={styles.input} autoCapitalize="characters" value={code} onChangeText={setCode} placeholder="Davet kodu" placeholderTextColor={colors.muted} />
         <ActionButton label={pending ? "Ekleniyor…" : "Kodu ekle"} onPress={() => void addSalon()} disabled={pending} />
         <Text style={styles.label}>Engellenen salonlar</Text>
-        {blocked.length === 0 ? <Text style={styles.muted}>Engellenmiş salon yok.</Text> : null}
+        {blocked.length === 0 ? <Text style={styles.muted}>Engel yok</Text> : null}
         {blocked.map((item) => (
           <View key={item.salon_id} style={{ gap: 6 }}>
             <Text style={{ color: colors.ink, fontWeight: "700" }}>{item.salon?.name ?? "Salon"}</Text>

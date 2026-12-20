@@ -71,7 +71,7 @@ export default function CustomerDiscover() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
-        <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Keşfet</Text>
+        <Text style={{ color: colors.ink, fontSize: 32, fontFamily: headingFont }}>Keşfet</Text>
       </View>
       <DiscoverFeed
         posts={posts}

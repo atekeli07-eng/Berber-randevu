@@ -18,7 +18,7 @@ export default function CustomerShareScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper, padding: 20, gap: 12 }} edges={["top"]}>
         <Text style={{ color: colors.ink, fontSize: 32, fontFamily: headingFont }}>Paylaş</Text>
-        <Text style={{ color: colors.muted, lineHeight: 20 }}>Fotoğraf, kısa video veya hikaye paylaşmak için giriş yapın.</Text>
+        <Text style={{ color: colors.muted }}>Giriş yapın</Text>
         <ActionButton label="Giriş yap" onPress={() => router.push("/musteri/giris")} />
         <ActionButton label="Vazgeç" tone="ghost" onPress={() => router.back()} />
       </SafeAreaView>

@@ -69,7 +69,6 @@ export default function StaffListScreen() {
       <FormScroll contentContainerStyle={{ padding: 20, gap: 10 }}>
         <BackLink onPress={() => router.replace("/panel/profil")} />
         <ScreenTitle title="Ekip" kicker="PERSONEL" />
-        <Text style={{ color: colors.muted }}>Her berberin kendi takvimi vardır. Yeni kayıt pazartesi–cumartesi 09:00–19:00 ile açılır.</Text>
         {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
         {role === "owner" ? (
           <>
@@ -80,7 +79,7 @@ export default function StaffListScreen() {
             <ActionButton label={pending ? "Ekleniyor…" : "Personel ekle"} onPress={() => void add()} disabled={pending} />
           </>
         ) : (
-          <Text style={{ color: colors.muted }}>Ekibi yalnızca salon sahibi yönetir.</Text>
+          <Text style={{ color: colors.muted }}>Yalnızca salon sahibi</Text>
         )}
         {staff.length === 0 ? <Text style={{ color: colors.muted }}>Henüz personel yok.</Text> : null}
         {staff.map((person) => (

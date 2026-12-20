@@ -1,4 +1,4 @@
-import { formatCommentCountTr, formatLikeCountTr, formatReelDuration, resolveShowcaseMedia } from "@berber/shared";
+import { formatReelDuration, resolveShowcaseMedia } from "@berber/shared";
 import { useEvent } from "expo";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -194,10 +194,11 @@ function ReelPage({
           <Text style={{ fontSize: 28, color: post.liked ? colors.bad : "#FFFFFF" }}>{post.liked ? "♥" : "♡"}</Text>
         </Pressable>
         <Pressable onPress={() => setLikersOpen(true)} style={{ alignItems: "center" }}>
-          <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{formatLikeCountTr(post.likes_count)}</Text>
+          <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{post.likes_count}</Text>
         </Pressable>
         <Pressable onPress={() => setCommentsOpen(true)} style={{ alignItems: "center", gap: 4 }}>
-          <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{formatCommentCountTr(post.comments_count)}</Text>
+          <Text style={{ color: "#FFFFFF", fontSize: 20 }}>💬</Text>
+          <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{post.comments_count}</Text>
         </Pressable>
         <Pressable onPress={onToggleMute} style={{ backgroundColor: "rgba(28,25,22,0.55)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 8 }}>
           <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{muted ? "Sesi aç" : "Sesi kapat"}</Text>

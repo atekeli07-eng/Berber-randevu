@@ -217,8 +217,7 @@ export function ServicesPanel({
       >
         <BackLink onPress={() => router.replace("/panel/profil")} />
         <ScreenTitle title="Hizmetler" kicker="SALON" />
-        {role === "staff" ? <Text style={styles.muted}>Hizmetleri yalnızca salon sahibi yönetir.</Text> : null}
-        {role === "owner" ? <Text style={styles.muted}>Süre müsait saatleri belirler. Fiyat TL olarak yazılır.</Text> : null}
+        {role === "staff" ? <Text style={styles.muted}>Yalnızca salon sahibi</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {role === "owner" ? (
           <View style={styles.card}>

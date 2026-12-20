@@ -89,7 +89,7 @@ export default function LoginScreen() {
           Salonunuz yok mu? Salon kaydı
         </Text>
         <Text style={styles.hint} onPress={() => router.push("/baslangic")}>
-          Müşteriler salon koduyla randevu alır. Bu ekran salon sahibi içindir.
+          Müşteri girişi
         </Text>
       </FormScroll>
     </SafeAreaView>

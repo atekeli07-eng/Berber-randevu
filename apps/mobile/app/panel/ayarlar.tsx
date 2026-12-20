@@ -171,7 +171,7 @@ export default function SettingsScreen() {
       <FormScroll contentContainerStyle={styles.content}>
         <BackLink onPress={() => router.replace("/panel/profil")} />
         <ScreenTitle title="Ayarlar" kicker={role === "staff" ? "PERSONEL" : (salon?.city ?? "SALON")} />
-        {role === "staff" ? <Text style={styles.muted}>Bu hesap yalnızca kendi randevularınızı görür. Salon ayarları sahibe aittir.</Text> : null}
+        {role === "staff" ? <Text style={styles.muted}>Personel hesabı</Text> : null}
         {role === "owner" && logoUrl ? <Image source={{ uri: logoUrl }} style={styles.logo} /> : null}
         <Text style={styles.name}>{salon?.name ?? "…"}</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -180,7 +180,6 @@ export default function SettingsScreen() {
           <View style={{ gap: 8 }}>
             <Text style={styles.label}>Müşteri kodu</Text>
             <Text style={{ color: colors.metal, fontSize: 28, letterSpacing: 4, fontWeight: "700" }}>{salon.referral_code}</Text>
-            <Text style={styles.muted}>Müşteri bu kodu uygulamaya yazar veya QR’ı okutur.</Text>
             <QrMark text={shareTarget(salon.referral_code)} />
             <ActionButton
               tone="ghost"
