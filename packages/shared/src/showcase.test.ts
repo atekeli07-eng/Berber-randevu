@@ -16,9 +16,12 @@ import {
   reelVideoTooLarge,
   resolveShowcaseMedia,
   salonPlaceLine,
+  customerAvatarObjectPath,
+  customerAvatarTooLarge,
   customerReelObjectPath,
   customerShareDisplayName,
   customerShowcaseObjectPath,
+  formatFollowerCountTr,
   salonReelObjectPath,
   salonReelThumbnailPath,
   salonShowcaseObjectPath,
@@ -94,6 +97,15 @@ describe("vitrin", () => {
     expect(matchesShowcaseMediaFilter("video", "all")).toBe(true);
     expect(isShowcaseVideoPath("salon/reels/clip.mp4")).toBe(true);
     expect(isShowcaseVideoPath("salon/posts/clip.webp")).toBe(false);
+  });
+
+  it("avatar yolunu kullanıcı klasörüne yazar", () => {
+    expect(customerAvatarObjectPath("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222")).toBe(
+      "avatars/11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222.webp",
+    );
+    expect(customerAvatarTooLarge(2 * 1024 * 1024)).toBeNull();
+    expect(customerAvatarTooLarge(2 * 1024 * 1024 + 1)).toBe("Profil fotoğrafı 2 MB'dan küçük olmalı.");
+    expect(formatFollowerCountTr(12)).toBe("12 takipçi");
   });
 
   it("müşteri medya yolunu kullanıcı klasörüne yazar", () => {

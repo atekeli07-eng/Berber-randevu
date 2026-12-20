@@ -1,4 +1,4 @@
-import { SALON_MEDIA_BUCKET } from "./constants";
+import { CUSTOMER_AVATAR_MAX_BYTES, SALON_MEDIA_BUCKET } from "./constants";
 
 export const SALON_POST_CAPTION_MAX = 500;
 export const SALON_STORY_CAPTION_MAX = 160;
@@ -117,6 +117,22 @@ export function salonReelThumbnailPath(
   extension: SalonImageExtension = "jpg",
 ): string {
   return `${salonId}/reels/${objectId}.${extension}`;
+}
+
+export function customerAvatarObjectPath(
+  userId: string,
+  objectId: string,
+  extension: SalonImageExtension = "webp",
+): string {
+  return `avatars/${userId}/${objectId}.${extension}`;
+}
+
+export function customerAvatarTooLarge(bytes: number): string | null {
+  return bytes > CUSTOMER_AVATAR_MAX_BYTES ? "Profil fotoğrafı 2 MB'dan küçük olmalı." : null;
+}
+
+export function formatFollowerCountTr(count: number): string {
+  return `${Math.max(0, count)} takipçi`;
 }
 
 export function customerShowcaseObjectPath(

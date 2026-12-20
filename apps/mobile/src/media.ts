@@ -1,4 +1,5 @@
 import {
+  CUSTOMER_AVATAR_MAX_EDGE,
   SALON_COVER_MAX_EDGE,
   SALON_LOGO_MAX_EDGE,
   SALON_MEDIA_BUCKET,
@@ -10,6 +11,8 @@ import {
   reelDurationFromMillis,
   reelDurationInvalid,
   reelVideoTooLarge,
+  customerAvatarObjectPath,
+  customerAvatarTooLarge,
   customerReelObjectPath,
   customerReelThumbnailPath,
   customerShowcaseObjectPath,
@@ -81,6 +84,99 @@ export async function pickAndUploadSalonImage(salonId: string, kind: "logo" | "c
   const { error: updateError } = await supabase.from("salons").update({ [column]: path }).eq("id", salonId);
   if (updateError) throw new Error(updateError.message);
   return path;
+}
+
+export async function pickAvatarPhoto(source: "gallery" | "camera"): Promise<ImagePicker.ImagePickerAsset> {
+  if (source === "camera") {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) throw new Error("Kamera izni verilmedi.");
+  } else {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) throw new Error("Fotoğraf izni verilmedi.");
+  }
+  const picked =
+    source === "camera"
+      ? await ImagePicker.launchCameraAsync({
+          mediaTypes: ["images"],
+          quality: 1,
+          allowsEditing: true,
+          aspect: [1, 1],
+        })
+      : await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["images"],
+          quality: 1,
+          allowsEditing: true,
+          aspect: [1, 1],
+        });
+  if (picked.canceled) throw new Error("Seçim iptal edildi.");
+  const asset = picked.assets[0];
+  if (!asset) throw new Error("Görsel seçilemedi.");
+  if (asset.mimeType && !isAllowedSalonImageType(asset.mimeType)) {
+    throw new Error("Yalnızca JPG, PNG veya WebP seçin.");
+  }
+  return asset;
+}
+
+export function askAvatarPhotoSource(): Promise<"gallery" | "camera" | null> {
+  return new Promise((resolve) => {
+    Alert.alert("Fotoğraf seç", undefined, [
+      { text: "Vazgeç", style: "cancel", onPress: () => resolve(null) },
+      { text: "Galeri", onPress: () => resolve("gallery") },
+      { text: "Kamera", onPress: () => resolve("camera") },
+    ]);
+  });
+}
+
+export async function uploadCustomerAvatar(
+  userId: string,
+  asset: ImagePicker.ImagePickerAsset,
+  previousPath: string | null,
+): Promise<string> {
+  const width = asset.width ?? CUSTOMER_AVATAR_MAX_EDGE;
+  const height = asset.height ?? CUSTOMER_AVATAR_MAX_EDGE;
+  const size = Math.max(1, Math.min(width, height));
+  const originX = Math.max(0, Math.round((width - size) / 2));
+  const originY = Math.max(0, Math.round((height - size) / 2));
+  const manipulated = await ImageManipulator.manipulateAsync(
+    asset.uri,
+    [
+      { crop: { originX, originY, width: size, height: size } },
+      { resize: { width: CUSTOMER_AVATAR_MAX_EDGE } },
+    ],
+    { compress: 0.82, format: ImageManipulator.SaveFormat.WEBP },
+  );
+  const body = await fetch(manipulated.uri).then((response) => response.arrayBuffer());
+  const stillBig = customerAvatarTooLarge(body.byteLength);
+  if (stillBig) throw new Error(stillBig);
+  const path = customerAvatarObjectPath(userId, newObjectId(), "webp");
+  const supabase = getSupabase();
+  const { error: uploadError } = await supabase.storage.from(SALON_MEDIA_BUCKET).upload(path, body, {
+    upsert: false,
+    contentType: "image/webp",
+    cacheControl: "3600",
+  });
+  if (uploadError) throw new Error(uploadError.message);
+  const { error: profileError } = await supabase.from("user_profiles").upsert({
+    user_id: userId,
+    avatar_url: path,
+  });
+  if (profileError) {
+    await supabase.storage.from(SALON_MEDIA_BUCKET).remove([path]);
+    throw new Error(profileError.message);
+  }
+  if (previousPath && previousPath !== path && !previousPath.startsWith("/") && !previousPath.startsWith("http")) {
+    await supabase.storage.from(SALON_MEDIA_BUCKET).remove([previousPath]);
+  }
+  return path;
+}
+
+export async function removeCustomerAvatar(userId: string, previousPath: string | null): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.from("user_profiles").upsert({ user_id: userId, avatar_url: null });
+  if (error) throw new Error(error.message);
+  if (previousPath && !previousPath.startsWith("/") && !previousPath.startsWith("http")) {
+    await supabase.storage.from(SALON_MEDIA_BUCKET).remove([previousPath]);
+  }
 }
 
 export async function pickShowcasePhoto(source: "gallery" | "camera"): Promise<ImagePicker.ImagePickerAsset> {

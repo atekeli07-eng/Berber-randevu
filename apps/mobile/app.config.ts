@@ -27,8 +27,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       CFBundleDisplayName: "Berberimrandevu",
       ITSAppUsesNonExemptEncryption: false,
-      NSPhotoLibraryUsageDescription: "Salon logosu, kapak, gönderi, hikaye ve kısa video seçmek için fotoğraf arşivi kullanılır.",
-      NSCameraUsageDescription: "Gönderi, hikaye ve kısa video çekmek üzere kamera kullanılır.",
+      NSPhotoLibraryUsageDescription: "Salon logosu, kapak, profil fotoğrafı, gönderi, hikaye ve kısa video seçmek için fotoğraf arşivi kullanılır.",
+      NSCameraUsageDescription: "Profil fotoğrafı, gönderi, hikaye ve kısa video çekmek üzere kamera kullanılır.",
       NSMicrophoneUsageDescription: "Kısa video çekerken ses kaydı için mikrofon kullanılır.",
       NSCalendarsUsageDescription: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
       NSCalendarsFullAccessUsageDescription: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
@@ -74,8 +74,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-image-picker",
       {
-        photosPermission: "Salon logosu, kapak, gönderi, hikaye ve kısa video seçmek için fotoğraf arşivi kullanılır.",
-        cameraPermission: "Gönderi, hikaye ve kısa video çekmek üzere kamera kullanılır.",
+        photosPermission: "Salon logosu, kapak, profil fotoğrafı, gönderi, hikaye ve kısa video seçmek için fotoğraf arşivi kullanılır.",
+        cameraPermission: "Profil fotoğrafı, gönderi, hikaye ve kısa video çekmek üzere kamera kullanılır.",
         microphonePermission: "Kısa video çekerken ses kaydı için mikrofon kullanılır.",
       },
     ],

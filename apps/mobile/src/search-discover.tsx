@@ -1,9 +1,10 @@
 import { matchesShowcaseQuery, salonAcceptsBookings, salonPlaceLine } from "@berber/shared";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { bookingHref, type FeedPost, type ShowcaseSalon, type StoryGroup } from "./showcase";
-import { SalonAvatar, type ShowcaseAudience } from "./showcase-ui";
+import { loadFollowedSalonIds } from "./social";
+import { FollowButton, SalonAvatar, type ShowcaseAudience } from "./showcase-ui";
 import { useTabScrollPadding } from "./tab-padding";
 import { useColors } from "./theme-context";
 
@@ -23,6 +24,14 @@ export function SearchDiscover({
   const bottomPad = useTabScrollPadding();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("Tümü");
+  const [followed, setFollowed] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (audience !== "customer") return;
+    void loadFollowedSalonIds()
+      .then(setFollowed)
+      .catch(() => setFollowed(new Set()));
+  }, [audience, salons.length]);
 
   const cities = useMemo(() => {
     const values = new Set<string>();
@@ -115,14 +124,30 @@ export function SearchDiscover({
                   <Text style={{ color: colors.muted }}>{salonPlaceLine(salon) || "Konum yok"}</Text>
                 </View>
               </Pressable>
-              {canBook ? (
-                <Pressable
-                  onPress={() => router.push(bookingHref({ slug: salon.slug }))}
-                  style={{ backgroundColor: "#111111", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 }}
-                >
-                  <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>Randevu al</Text>
-                </Pressable>
-              ) : null}
+              <View style={{ alignItems: "flex-end", gap: 6 }}>
+                {audience === "customer" ? (
+                  <FollowButton
+                    salonId={salon.id}
+                    following={followed.has(salon.id)}
+                    onChange={(next) => {
+                      setFollowed((current) => {
+                        const copy = new Set(current);
+                        if (next) copy.add(salon.id);
+                        else copy.delete(salon.id);
+                        return copy;
+                      });
+                    }}
+                  />
+                ) : null}
+                {canBook ? (
+                  <Pressable
+                    onPress={() => router.push(bookingHref({ slug: salon.slug }))}
+                    style={{ backgroundColor: "#111111", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 }}
+                  >
+                    <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>Randevu al</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
           );
         })}
