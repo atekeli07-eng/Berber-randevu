@@ -64,10 +64,11 @@ export function CustomerBooking({
   const { colors } = useTheme();
   const [now] = useState(() => new Date());
   const today = calendarDateInZone(now, salon.timezone);
-  const rebook = Boolean(initialServiceId && initialStaffId);
-  const [step, setStep] = useState(rebook ? 2 : 0);
-  const [serviceId, setServiceId] = useState<string | null>(rebook ? initialServiceId : null);
-  const [staffId, setStaffId] = useState<string | null>(rebook ? initialStaffId : null);
+  const presetService = initialServiceId && services.some((item) => item.id === initialServiceId) ? initialServiceId : null;
+  const presetStaff = initialStaffId && staff.some((item) => item.id === initialStaffId) ? initialStaffId : null;
+  const [step, setStep] = useState(presetService && presetStaff ? 2 : presetService ? 1 : 0);
+  const [serviceId, setServiceId] = useState<string | null>(presetService);
+  const [staffId, setStaffId] = useState<string | null>(presetStaff);
   const [date, setDate] = useState<string | null>(null);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [slotIso, setSlotIso] = useState<string | null>(null);
@@ -213,7 +214,7 @@ export function CustomerBooking({
               onPress={() => {
                 setServiceId(item.id);
                 setSlotIso(null);
-                setStep(1);
+                setStep(staffId ? 2 : 1);
               }}
               style={card(colors.card, colors.line)}
             >

@@ -11,3 +11,4 @@ export * from "./policy";
 export * from "./format";
 export * from "./errors";
 export * from "./subscription";
+export * from "./showcase";

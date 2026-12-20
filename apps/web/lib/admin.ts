@@ -50,6 +50,26 @@ export type AdminPayment = {
   created_at: string;
 };
 
+export type AdminContentReport = {
+  id: string;
+  reporter_user_id: string;
+  target_type: "post" | "story" | "salon";
+  target_id: string;
+  salon_id: string | null;
+  reason: string;
+  details: string | null;
+  status: "open" | "reviewed" | "removed" | "dismissed";
+  created_at: string;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  salon_name: string | null;
+  salon_slug: string | null;
+  reporter_label: string | null;
+  reporter_phone: string | null;
+  media_url: string | null;
+  target_caption: string | null;
+};
+
 export async function requireAdmin() {
   if (!hasSupabaseEnv()) redirect("/giris?yapilandirma=1");
   const supabase = await createClient();

@@ -1,0 +1,337 @@
+import {
+  salonAcceptsBookings,
+  translateError,
+  type ContentReportReason,
+  type ContentReportTarget,
+  type Salon,
+  type SalonPost,
+  type SalonStory,
+  type Service,
+  type Staff,
+} from "@berber/shared";
+import { getSupabase } from "./supabase";
+
+export type ShowcaseSalon = Pick<
+  Salon,
+  | "id"
+  | "name"
+  | "slug"
+  | "city"
+  | "district"
+  | "logo_path"
+  | "cover_path"
+  | "updated_at"
+  | "description"
+  | "trial_ends_at"
+  | "paid_until"
+  | "suspended"
+  | "referral_code"
+  | "address"
+  | "phone"
+  | "instagram"
+  | "hours_summary"
+  | "timezone"
+>;
+
+export type FeedPost = SalonPost & {
+  salon: ShowcaseSalon;
+  staffName: string | null;
+  serviceName: string | null;
+  liked: boolean;
+};
+
+export type StoryGroup = {
+  salon: ShowcaseSalon;
+  stories: SalonStory[];
+};
+
+export type BlockedSalon = {
+  salon_id: string;
+  created_at: string;
+  salon: Pick<Salon, "id" | "name" | "slug" | "city" | "logo_path"> | null;
+};
+
+const SALON_FIELDS =
+  "id, name, slug, city, district, logo_path, cover_path, updated_at, description, trial_ends_at, paid_until, suspended, referral_code, address, phone, instagram, hours_summary, timezone";
+
+function one<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
+function asSalon(value: unknown): ShowcaseSalon | null {
+  const row = one(value as ShowcaseSalon | ShowcaseSalon[] | null);
+  return row?.id ? row : null;
+}
+
+export function salonIsDiscoverable(salon: Pick<ShowcaseSalon, "trial_ends_at" | "paid_until" | "suspended">): boolean {
+  return salonAcceptsBookings({
+    trialEndsAt: salon.trial_ends_at,
+    paidUntil: salon.paid_until,
+    suspended: salon.suspended,
+  });
+}
+
+export async function loadBlockedSalonIds(): Promise<Set<string>> {
+  const { data, error } = await getSupabase().from("user_blocked_salons").select("salon_id");
+  if (error) throw new Error(translateError(error));
+  return new Set((data ?? []).map((row) => String((row as { salon_id: string }).salon_id)));
+}
+
+export async function loadDiscoverSalons(): Promise<ShowcaseSalon[]> {
+  const [{ data, error }, blocked] = await Promise.all([
+    getSupabase().from("salons").select(SALON_FIELDS).order("name"),
+    loadBlockedSalonIds(),
+  ]);
+  if (error) throw new Error(translateError(error));
+  return ((data ?? []) as ShowcaseSalon[]).filter((salon) => salonIsDiscoverable(salon) && !blocked.has(salon.id));
+}
+
+export async function loadFeedPosts(limit = 80): Promise<FeedPost[]> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  const uid = userData.user?.id ?? null;
+  const { data, error } = await supabase
+    .from("salon_posts")
+    .select(`*, salon:salons(${SALON_FIELDS}), staff:staff(id, name), service:services(id, name)`)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(translateError(error));
+  const rows = (data ?? []) as Array<Record<string, unknown>>;
+  const ids = rows.map((row) => String(row.id));
+  let liked = new Set<string>();
+  if (uid && ids.length > 0) {
+    const { data: likeRows, error: likeError } = await supabase
+      .from("salon_post_likes")
+      .select("post_id")
+      .eq("user_id", uid)
+      .in("post_id", ids);
+    if (likeError) throw new Error(translateError(likeError));
+    liked = new Set((likeRows ?? []).map((row) => String((row as { post_id: string }).post_id)));
+  }
+  return rows
+    .map((row) => {
+      const salon = asSalon(row.salon);
+      if (!salon || !salonIsDiscoverable(salon)) return null;
+      const staff = one(row.staff as { name?: string } | { name?: string }[] | null);
+      const service = one(row.service as { name?: string } | { name?: string }[] | null);
+      return {
+        id: String(row.id),
+        salon_id: String(row.salon_id),
+        author_user_id: String(row.author_user_id),
+        staff_id: row.staff_id ? String(row.staff_id) : null,
+        service_id: row.service_id ? String(row.service_id) : null,
+        media_url: String(row.media_url),
+        media_type: row.media_type === "video" ? "video" : "image",
+        caption: row.caption ? String(row.caption) : null,
+        likes_count: Number(row.likes_count ?? 0),
+        created_at: String(row.created_at),
+        salon,
+        staffName: staff?.name ?? null,
+        serviceName: service?.name ?? null,
+        liked: liked.has(String(row.id)),
+      } satisfies FeedPost;
+    })
+    .filter((row): row is FeedPost => Boolean(row));
+}
+
+export async function loadActiveStories(): Promise<StoryGroup[]> {
+  const { data, error } = await getSupabase()
+    .from("salon_stories")
+    .select(`*, salon:salons(${SALON_FIELDS})`)
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(translateError(error));
+  const groups = new Map<string, StoryGroup>();
+  for (const raw of (data ?? []) as Array<Record<string, unknown>>) {
+    const salon = asSalon(raw.salon);
+    if (!salon || !salonIsDiscoverable(salon)) continue;
+    const story: SalonStory = {
+      id: String(raw.id),
+      salon_id: String(raw.salon_id),
+      author_user_id: String(raw.author_user_id),
+      media_url: String(raw.media_url),
+      media_type: raw.media_type === "video" ? "video" : "image",
+      caption: raw.caption ? String(raw.caption) : null,
+      expires_at: String(raw.expires_at),
+      created_at: String(raw.created_at),
+    };
+    const current = groups.get(salon.id);
+    if (current) current.stories.push(story);
+    else groups.set(salon.id, { salon, stories: [story] });
+  }
+  return [...groups.values()].sort((a, b) => {
+    const aTime = a.stories[a.stories.length - 1]?.created_at ?? "";
+    const bTime = b.stories[b.stories.length - 1]?.created_at ?? "";
+    return bTime.localeCompare(aTime);
+  });
+}
+
+export async function loadSalonShowcase(slug: string): Promise<{
+  salon: ShowcaseSalon;
+  posts: FeedPost[];
+  stories: SalonStory[];
+  services: Service[];
+  staff: Staff[];
+} | null> {
+  const supabase = getSupabase();
+  const { data: salonRow, error } = await supabase.from("salons").select(SALON_FIELDS).eq("slug", slug).maybeSingle();
+  if (error) throw new Error(translateError(error));
+  if (!salonRow) return null;
+  const salon = salonRow as ShowcaseSalon;
+  const blocked = await loadBlockedSalonIds();
+  if (blocked.has(salon.id)) return null;
+  const [posts, storyGroups, services, staff] = await Promise.all([
+    loadFeedPosts(120).then((rows) => rows.filter((row) => row.salon_id === salon.id)),
+    loadActiveStories().then((rows) => rows.find((row) => row.salon.id === salon.id)?.stories ?? []),
+    supabase.from("services").select("*").eq("salon_id", salon.id).eq("active", true).order("sort_order"),
+    supabase.from("staff").select("*").eq("salon_id", salon.id).eq("active", true).order("name"),
+  ]);
+  if (services.error) throw new Error(translateError(services.error));
+  if (staff.error) throw new Error(translateError(staff.error));
+  return {
+    salon,
+    posts,
+    stories: storyGroups,
+    services: (services.data ?? []) as Service[],
+    staff: (staff.data ?? []) as Staff[],
+  };
+}
+
+export async function togglePostLike(postId: string, liked: boolean): Promise<void> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Giriş yapın.");
+  if (liked) {
+    const { error } = await supabase.from("salon_post_likes").delete().eq("post_id", postId).eq("user_id", userData.user.id);
+    if (error) throw new Error(translateError(error));
+    return;
+  }
+  const { error } = await supabase.from("salon_post_likes").insert({ post_id: postId, user_id: userData.user.id });
+  if (error) throw new Error(translateError(error));
+}
+
+export async function reportContent(input: {
+  targetType: ContentReportTarget;
+  targetId: string;
+  salonId: string;
+  reason: ContentReportReason;
+  details?: string;
+}): Promise<void> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Giriş yapın.");
+  const { error } = await supabase.from("content_reports").insert({
+    reporter_user_id: userData.user.id,
+    target_type: input.targetType,
+    target_id: input.targetId,
+    salon_id: input.salonId,
+    reason: input.reason,
+    details: input.details?.trim() || null,
+  });
+  if (error) throw new Error(translateError(error));
+}
+
+export async function blockSalon(salonId: string): Promise<void> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Giriş yapın.");
+  const { error } = await supabase.from("user_blocked_salons").upsert({ user_id: userData.user.id, salon_id: salonId });
+  if (error) throw new Error(translateError(error));
+}
+
+export async function unblockSalon(salonId: string): Promise<void> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Giriş yapın.");
+  const { error } = await supabase.from("user_blocked_salons").delete().eq("user_id", userData.user.id).eq("salon_id", salonId);
+  if (error) throw new Error(translateError(error));
+}
+
+export async function loadBlockedSalons(): Promise<BlockedSalon[]> {
+  const { data, error } = await getSupabase()
+    .from("user_blocked_salons")
+    .select("salon_id, created_at, salon:salons(id, name, slug, city, logo_path)")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(translateError(error));
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    salon_id: String(row.salon_id),
+    created_at: String(row.created_at),
+    salon: one(row.salon as BlockedSalon["salon"] | BlockedSalon["salon"][] | null),
+  }));
+}
+
+export async function loadOwnerPosts(salonId: string): Promise<SalonPost[]> {
+  const { data, error } = await getSupabase()
+    .from("salon_posts")
+    .select("*")
+    .eq("salon_id", salonId)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(translateError(error));
+  return (data ?? []) as SalonPost[];
+}
+
+export async function loadOwnerStories(salonId: string): Promise<SalonStory[]> {
+  const { data, error } = await getSupabase()
+    .from("salon_stories")
+    .select("*")
+    .eq("salon_id", salonId)
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(translateError(error));
+  return (data ?? []) as SalonStory[];
+}
+
+export async function publishPost(input: {
+  salonId: string;
+  mediaPath: string;
+  caption: string | null;
+  staffId: string | null;
+  serviceId: string | null;
+}): Promise<void> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Giriş yapın.");
+  const { error } = await supabase.from("salon_posts").insert({
+    salon_id: input.salonId,
+    author_user_id: userData.user.id,
+    staff_id: input.staffId,
+    service_id: input.serviceId,
+    media_url: input.mediaPath,
+    media_type: "image",
+    caption: input.caption,
+  });
+  if (error) throw new Error(translateError(error));
+}
+
+export async function publishStory(input: { salonId: string; mediaPath: string; caption: string | null }): Promise<void> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Giriş yapın.");
+  const { error } = await supabase.from("salon_stories").insert({
+    salon_id: input.salonId,
+    author_user_id: userData.user.id,
+    media_url: input.mediaPath,
+    media_type: "image",
+    caption: input.caption,
+  });
+  if (error) throw new Error(translateError(error));
+}
+
+export async function deletePost(post: Pick<SalonPost, "id" | "media_url">): Promise<void> {
+  const { error } = await getSupabase().from("salon_posts").delete().eq("id", post.id);
+  if (error) throw new Error(translateError(error));
+}
+
+export async function deleteStory(story: Pick<SalonStory, "id" | "media_url">): Promise<void> {
+  const { error } = await getSupabase().from("salon_stories").delete().eq("id", story.id);
+  if (error) throw new Error(translateError(error));
+}
+
+export function bookingHref(input: { slug: string; serviceId?: string | null; staffId?: string | null }): string {
+  const params = new URLSearchParams();
+  params.set("salon", input.slug);
+  if (input.serviceId) params.set("hizmet", input.serviceId);
+  if (input.staffId) params.set("calisan", input.staffId);
+  return `/musteri/randevu-al?${params.toString()}`;
+}

@@ -6,6 +6,40 @@ import { useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { Button, Notice, inputClass } from "./ui";
 
+export function ResolveReport({ reportId }: { reportId: string }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<"removed" | "dismissed" | null>(null);
+
+  async function resolve(action: "removed" | "dismissed") {
+    setPending(action);
+    setError(null);
+    const { error: rpcError } = await createBrowserSupabase().rpc("admin_resolve_content_report", {
+      p_report_id: reportId,
+      p_action: action,
+      p_delete_target: action === "removed",
+    });
+    setPending(null);
+    if (rpcError) {
+      setError(translateError(rpcError));
+      return;
+    }
+    router.refresh();
+  }
+
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {error ? <Notice>{error}</Notice> : null}
+      <Button type="button" variant="danger" onClick={() => void resolve("removed")} disabled={pending !== null}>
+        {pending === "removed" ? "Kaldırılıyor…" : "İçeriği kaldır"}
+      </Button>
+      <Button type="button" variant="ghost" onClick={() => void resolve("dismissed")} disabled={pending !== null}>
+        {pending === "dismissed" ? "Kapatılıyor…" : "Reddet / Kapat"}
+      </Button>
+    </div>
+  );
+}
+
 export function ApprovePayment({ paymentId }: { paymentId: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);

@@ -16,6 +16,6 @@ export default function ReferralDeepLink() {
     );
   }
   const query = code ? `?kod=${encodeURIComponent(code)}` : "";
-  if (session) return <Redirect href={`/musteri${query}`} />;
+  if (session) return <Redirect href={`/musteri/randevu-al${query}`} />;
   return <Redirect href={`/musteri/kayit${query}`} />;
 }

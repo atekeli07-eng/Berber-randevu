@@ -16,10 +16,11 @@ const TABS = [
   { href: "/panel/personel", label: "Ekip" },
   { href: "/panel/musteriler", label: "Müşteri" },
   { href: "/panel/hizmetler", label: "Hizmet" },
+  { href: "/panel/vitrin", label: "Vitrin" },
   { href: "/panel/ayarlar", label: "Ayar" },
 ] as const;
 
-const OWNER_ONLY = new Set<string>(["/panel/personel", "/panel/musteriler", "/panel/hizmetler"]);
+const OWNER_ONLY = new Set<string>(["/panel/personel", "/panel/musteriler", "/panel/hizmetler", "/panel/vitrin"]);
 
 export default function PanelLayout() {
   const { ready, session } = useAuth();
