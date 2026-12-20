@@ -1,4 +1,4 @@
-import { matchesShowcaseQuery, salonAcceptsBookings, salonPlaceLine } from "@berber/shared";
+import { matchesShowcaseMediaFilter, matchesShowcaseQuery, salonAcceptsBookings, salonPlaceLine, type ShowcaseMediaFilter } from "@berber/shared";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
@@ -29,6 +29,7 @@ export default function CustomerDiscover() {
   const [stories, setStories] = useState<StoryGroup[]>([]);
   const [salons, setSalons] = useState<ShowcaseSalon[]>([]);
   const [city, setCity] = useState("Tümü");
+  const [mediaFilter, setMediaFilter] = useState<ShowcaseMediaFilter>("all");
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -80,6 +81,7 @@ export default function CustomerDiscover() {
     const cityOk = city === "Tümü" || (post.salon.city ?? "").toLocaleLowerCase("tr") === city.toLocaleLowerCase("tr");
     return (
       cityOk &&
+      matchesShowcaseMediaFilter(post.media_type, mediaFilter) &&
       matchesShowcaseQuery(query, [post.salon.name, post.salon.city, post.salon.district, post.caption, post.serviceName, post.staffName])
     );
   });
@@ -152,6 +154,30 @@ export default function CustomerDiscover() {
             </Pressable>
           ))}
         </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 10 }}>
+          {(
+            [
+              { id: "all", label: "Tümü" },
+              { id: "reels", label: "Reels" },
+              { id: "photos", label: "Fotoğraflar" },
+            ] as const
+          ).map((item) => (
+            <Pressable
+              key={item.id}
+              onPress={() => setMediaFilter(item.id)}
+              style={{
+                borderRadius: 999,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                backgroundColor: mediaFilter === item.id ? colors.metal : colors.card,
+                borderWidth: 1,
+                borderColor: mediaFilter === item.id ? colors.metal : colors.line,
+              }}
+            >
+              <Text style={{ color: mediaFilter === item.id ? colors.onMetal : colors.ink, fontWeight: "700" }}>{item.label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
         {error ? <Text style={{ color: colors.bad, paddingHorizontal: 16 }}>{error}</Text> : null}
         <StoryStrip groups={visibleStories} onOpen={setOpenStory} />
         {query.trim() && visibleSalons.length > 0 ? (
@@ -195,9 +221,15 @@ export default function CustomerDiscover() {
         ))}
         {visiblePosts.length === 0 ? (
           <View style={{ padding: 24, gap: 12 }}>
-            <Text style={{ color: colors.ink, fontSize: 20, fontWeight: "700" }}>Henüz paylaşım yok</Text>
+            <Text style={{ color: colors.ink, fontSize: 20, fontWeight: "700" }}>
+              {mediaFilter === "reels" ? "Henüz reel yok" : mediaFilter === "photos" ? "Henüz fotoğraf yok" : "Henüz paylaşım yok"}
+            </Text>
             <Text style={{ color: colors.muted, lineHeight: 20 }}>
-              Salonlar vitrinine fotoğraf koyunca burada görünür. Bu arada salon seçip randevu alabilirsiniz.
+              {mediaFilter === "reels"
+                ? "Salonlar kısa video paylaşınca burada görünür. Bu arada salon seçip randevu alabilirsiniz."
+                : mediaFilter === "photos"
+                  ? "Salonlar vitrinine fotoğraf koyunca burada görünür. Bu arada salon seçip randevu alabilirsiniz."
+                  : "Salonlar vitrinine fotoğraf veya kısa video koyunca burada görünür. Bu arada salon seçip randevu alabilirsiniz."}
             </Text>
             {visibleSalons.slice(0, 6).map((salon) => (
               <Pressable

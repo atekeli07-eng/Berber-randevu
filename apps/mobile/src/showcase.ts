@@ -125,6 +125,8 @@ export async function loadFeedPosts(limit = 80): Promise<FeedPost[]> {
         media_type: row.media_type === "video" ? "video" : "image",
         caption: row.caption ? String(row.caption) : null,
         likes_count: Number(row.likes_count ?? 0),
+        thumbnail_url: row.thumbnail_url ? String(row.thumbnail_url) : null,
+        duration_seconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
         created_at: String(row.created_at),
         salon,
         staffName: staff?.name ?? null,
@@ -153,6 +155,8 @@ export async function loadActiveStories(): Promise<StoryGroup[]> {
       media_url: String(raw.media_url),
       media_type: raw.media_type === "video" ? "video" : "image",
       caption: raw.caption ? String(raw.caption) : null,
+      thumbnail_url: raw.thumbnail_url ? String(raw.thumbnail_url) : null,
+      duration_seconds: raw.duration_seconds == null ? null : Number(raw.duration_seconds),
       expires_at: String(raw.expires_at),
       created_at: String(raw.created_at),
     };
@@ -268,7 +272,20 @@ export async function loadOwnerPosts(salonId: string): Promise<SalonPost[]> {
     .eq("salon_id", salonId)
     .order("created_at", { ascending: false });
   if (error) throw new Error(translateError(error));
-  return (data ?? []) as SalonPost[];
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id),
+    salon_id: String(row.salon_id),
+    author_user_id: String(row.author_user_id),
+    staff_id: row.staff_id ? String(row.staff_id) : null,
+    service_id: row.service_id ? String(row.service_id) : null,
+    media_url: String(row.media_url),
+    media_type: row.media_type === "video" ? "video" : "image",
+    caption: row.caption ? String(row.caption) : null,
+    likes_count: Number(row.likes_count ?? 0),
+    thumbnail_url: row.thumbnail_url ? String(row.thumbnail_url) : null,
+    duration_seconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
+    created_at: String(row.created_at),
+  }));
 }
 
 export async function loadOwnerStories(salonId: string): Promise<SalonStory[]> {
@@ -279,7 +296,18 @@ export async function loadOwnerStories(salonId: string): Promise<SalonStory[]> {
     .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false });
   if (error) throw new Error(translateError(error));
-  return (data ?? []) as SalonStory[];
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id),
+    salon_id: String(row.salon_id),
+    author_user_id: String(row.author_user_id),
+    media_url: String(row.media_url),
+    media_type: row.media_type === "video" ? "video" : "image",
+    caption: row.caption ? String(row.caption) : null,
+    thumbnail_url: row.thumbnail_url ? String(row.thumbnail_url) : null,
+    duration_seconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
+    expires_at: String(row.expires_at),
+    created_at: String(row.created_at),
+  }));
 }
 
 export async function publishPost(input: {
@@ -299,6 +327,32 @@ export async function publishPost(input: {
     service_id: input.serviceId,
     media_url: input.mediaPath,
     media_type: "image",
+    caption: input.caption,
+  });
+  if (error) throw new Error(translateError(error));
+}
+
+export async function publishReel(input: {
+  salonId: string;
+  mediaPath: string;
+  thumbnailPath: string | null;
+  durationSeconds: number;
+  caption: string | null;
+  staffId: string | null;
+  serviceId: string | null;
+}): Promise<void> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Giriş yapın.");
+  const { error } = await supabase.from("salon_posts").insert({
+    salon_id: input.salonId,
+    author_user_id: userData.user.id,
+    staff_id: input.staffId,
+    service_id: input.serviceId,
+    media_url: input.mediaPath,
+    media_type: "video",
+    thumbnail_url: input.thumbnailPath,
+    duration_seconds: input.durationSeconds,
     caption: input.caption,
   });
   if (error) throw new Error(translateError(error));

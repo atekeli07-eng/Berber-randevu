@@ -1,5 +1,6 @@
 import {
   CONTENT_REPORT_REASONS,
+  formatReelDuration,
   formatRelativeTimeTr,
   resolveSalonImage,
   resolveShowcaseMedia,
@@ -100,17 +101,22 @@ export function FeedPostCard({
   post,
   onChanged,
   onBlocked,
+  reelSalonScope = false,
 }: {
   post: FeedPost;
   onChanged?: (next: FeedPost) => void;
   onBlocked?: (salonId: string) => void;
+  reelSalonScope?: boolean;
 }) {
   const colors = useColors();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
-  const uri = resolveShowcaseMedia(supabaseUrl, post.media_url);
+  const video = post.media_type === "video";
+  const uri = resolveShowcaseMedia(supabaseUrl, video ? post.thumbnail_url || post.media_url : post.media_url);
+  const poster = video ? resolveShowcaseMedia(supabaseUrl, post.thumbnail_url) : uri;
   const place = salonPlaceLine(post.salon);
+  const duration = formatReelDuration(post.duration_seconds);
 
   async function like() {
     try {
@@ -139,7 +145,15 @@ export function FeedPostCard({
           <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700" }}>···</Text>
         </Pressable>
       </View>
-      {uri ? (
+      {video ? (
+        <Pressable
+          onPress={() =>
+            router.push(reelSalonScope ? `/musteri/reel?id=${post.id}&salon=${post.salon.slug}` : `/musteri/reel?id=${post.id}`)
+          }
+        >
+          <ReelPoster uri={poster} duration={duration} />
+        </Pressable>
+      ) : uri ? (
         <Image source={{ uri }} style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: colors.line }} resizeMode="cover" />
       ) : (
         <View style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: colors.line }} />
@@ -186,6 +200,43 @@ export function FeedPostCard({
         salonId={post.salon_id}
         onClose={() => setReport(false)}
       />
+    </View>
+  );
+}
+
+export function ReelPoster({ uri, duration }: { uri: string | null; duration?: string }) {
+  const colors = useColors();
+  return (
+    <View style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: "#1C1916" }}>
+      {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+      <View
+        style={{
+          position: "absolute",
+          top: 12,
+          left: 12,
+          backgroundColor: colors.metal,
+          borderRadius: 999,
+          paddingHorizontal: 10,
+          paddingVertical: 4,
+        }}
+      >
+        <Text style={{ color: colors.onMetal, fontWeight: "700", fontSize: 12 }}>Reel</Text>
+      </View>
+      {duration ? (
+        <View
+          style={{
+            position: "absolute",
+            right: 12,
+            bottom: 12,
+            backgroundColor: "rgba(28,25,22,0.72)",
+            borderRadius: 999,
+            paddingHorizontal: 8,
+            paddingVertical: 4,
+          }}
+        >
+          <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{duration}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

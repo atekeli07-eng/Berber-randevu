@@ -67,6 +67,9 @@ export type AdminContentReport = {
   reporter_label: string | null;
   reporter_phone: string | null;
   media_url: string | null;
+  media_type: "image" | "video" | null;
+  thumbnail_url: string | null;
+  duration_seconds: number | null;
   target_caption: string | null;
 };
 

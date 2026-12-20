@@ -1,12 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatReelDuration,
   formatRelativeTimeTr,
+  isAllowedSalonVideoType,
   isContentReportReason,
+  isShowcaseVideoPath,
+  matchesShowcaseMediaFilter,
   matchesShowcaseQuery,
   parseShowcaseCaption,
+  reelDurationFromMillis,
+  reelDurationInvalid,
+  reelVideoTooLarge,
   resolveShowcaseMedia,
   salonPlaceLine,
+  salonReelObjectPath,
+  salonReelThumbnailPath,
   salonShowcaseObjectPath,
+  salonVideoExtension,
 } from "./showcase";
 
 describe("vitrin", () => {
@@ -45,5 +55,37 @@ describe("vitrin", () => {
     expect(resolveShowcaseMedia("https://ornek.supabase.co", "abc/posts/def.webp")).toBe(
       "https://ornek.supabase.co/storage/v1/object/public/salon-media/abc/posts/def.webp",
     );
+  });
+
+  it("reel yolunu salon klasörüne yazar", () => {
+    expect(salonReelObjectPath("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222", "mp4")).toBe(
+      "11111111-1111-1111-1111-111111111111/reels/22222222-2222-2222-2222-222222222222.mp4",
+    );
+    expect(salonReelThumbnailPath("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222")).toBe(
+      "11111111-1111-1111-1111-111111111111/reels/22222222-2222-2222-2222-222222222222.jpg",
+    );
+  });
+
+  it("video türünü, süreyi ve boyutu denetler", () => {
+    expect(isAllowedSalonVideoType("video/mp4")).toBe(true);
+    expect(isAllowedSalonVideoType("video/quicktime")).toBe(true);
+    expect(isAllowedSalonVideoType("video/webm")).toBe(false);
+    expect(salonVideoExtension("video/quicktime")).toBe("mov");
+    expect(reelDurationFromMillis(15400)).toBe(15);
+    expect(reelDurationInvalid(60)).toBeNull();
+    expect(reelDurationInvalid(61)).toBe("Kısa video en fazla 60 saniye olabilir.");
+    expect(reelVideoTooLarge(36_700_160)).toBeNull();
+    expect(reelVideoTooLarge(36_700_161)).toBe("Video 35 MB'dan küçük olmalı.");
+    expect(formatReelDuration(9)).toBe("0:09");
+    expect(formatReelDuration(60)).toBe("1:00");
+  });
+
+  it("keşfet süzgecini medya türüne göre uygular", () => {
+    expect(matchesShowcaseMediaFilter("video", "reels")).toBe(true);
+    expect(matchesShowcaseMediaFilter("image", "reels")).toBe(false);
+    expect(matchesShowcaseMediaFilter("image", "photos")).toBe(true);
+    expect(matchesShowcaseMediaFilter("video", "all")).toBe(true);
+    expect(isShowcaseVideoPath("salon/reels/clip.mp4")).toBe(true);
+    expect(isShowcaseVideoPath("salon/posts/clip.webp")).toBe(false);
   });
 });

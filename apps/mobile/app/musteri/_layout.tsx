@@ -26,7 +26,7 @@ export default function CustomerLayout() {
   if (!ready) return null;
   if (!session && !bare) return <Redirect href="/baslangic" />;
   if (bare) return <Slot />;
-  const showTabs = !path.includes("/randevu/") && !path.includes("/salon/");
+  const showTabs = !path.includes("/randevu/") && !path.includes("/salon/") && !path.includes("/reel");
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={{ flex: 1 }}>

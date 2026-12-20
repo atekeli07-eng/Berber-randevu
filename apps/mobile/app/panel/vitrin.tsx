@@ -1,6 +1,7 @@
 import {
   SALON_POST_CAPTION_MAX,
   SALON_STORY_CAPTION_MAX,
+  formatReelDuration,
   parseShowcaseCaption,
   resolveShowcaseMedia,
   type SalonPost,
@@ -13,8 +14,17 @@ import { useCallback, useMemo, useState } from "react";
 import { Alert, Image, Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAccess, loadSalonGraph } from "@/src/data";
-import { askShowcasePhotoSource, pickShowcasePhoto, removeShowcasePhoto, uploadShowcasePhoto } from "@/src/media";
-import { deletePost, deleteStory, loadOwnerPosts, loadOwnerStories, publishPost, publishStory } from "@/src/showcase";
+import {
+  askShowcasePhotoSource,
+  askShowcaseVideoSource,
+  pickShowcasePhoto,
+  pickShowcaseVideo,
+  removeShowcaseMedia,
+  removeShowcasePhoto,
+  uploadShowcasePhoto,
+  uploadShowcaseReel,
+} from "@/src/media";
+import { deletePost, deleteStory, loadOwnerPosts, loadOwnerStories, publishPost, publishReel, publishStory } from "@/src/showcase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
 import { ActionButton, FormScroll, ScreenTitle } from "@/src/ui";
@@ -29,11 +39,15 @@ export default function ShowcaseScreen() {
   const [posts, setPosts] = useState<SalonPost[]>([]);
   const [stories, setStories] = useState<SalonStory[]>([]);
   const [caption, setCaption] = useState("");
+  const [reelCaption, setReelCaption] = useState("");
   const [storyCaption, setStoryCaption] = useState("");
   const [staffId, setStaffId] = useState<string | null>(null);
   const [serviceId, setServiceId] = useState<string | null>(null);
+  const [reelStaffId, setReelStaffId] = useState<string | null>(null);
+  const [reelServiceId, setReelServiceId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -94,6 +108,50 @@ export default function ShowcaseScreen() {
     }
   }
 
+  async function createReel() {
+    if (!salonId) return;
+    const parsed = parseShowcaseCaption(reelCaption, SALON_POST_CAPTION_MAX);
+    if (!parsed.ok) {
+      setError(parsed.error);
+      return;
+    }
+    const source = await askShowcaseVideoSource();
+    if (!source) return;
+    setPending(true);
+    setError(null);
+    setProgress("Video seçiliyor");
+    try {
+      const asset = await pickShowcaseVideo(source);
+      const uploaded = await uploadShowcaseReel(salonId, asset, (ratio, label) => {
+        setProgress(`${label} · %${Math.round(ratio * 100)}`);
+      });
+      try {
+        await publishReel({
+          salonId,
+          mediaPath: uploaded.mediaPath,
+          thumbnailPath: uploaded.thumbnailPath,
+          durationSeconds: uploaded.durationSeconds,
+          caption: parsed.value,
+          staffId: reelStaffId,
+          serviceId: reelServiceId,
+        });
+      } catch (caught) {
+        await removeShowcaseMedia([uploaded.mediaPath, uploaded.thumbnailPath]);
+        throw caught;
+      }
+      setReelCaption("");
+      setReelStaffId(null);
+      setReelServiceId(null);
+      await load();
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Kısa video yayınlanamadı.";
+      if (message !== "Seçim iptal edildi.") setError(message);
+    } finally {
+      setPending(false);
+      setProgress(null);
+    }
+  }
+
   async function createStory() {
     if (!salonId) return;
     const parsed = parseShowcaseCaption(storyCaption, SALON_STORY_CAPTION_MAX);
@@ -124,8 +182,9 @@ export default function ShowcaseScreen() {
     }
   }
 
-  function confirmDelete(kind: "post" | "story", id: string, path: string) {
-    Alert.alert(kind === "post" ? "Gönderiyi sil" : "Hikayeyi sil", "Bu görsel vitrinden kalkar.", [
+  function confirmDelete(kind: "post" | "story", id: string, path: string, thumbnail?: string | null) {
+    const video = kind === "post" && /\.(mp4|mov)$/i.test(path);
+    Alert.alert(kind === "post" ? (video ? "Reeli sil" : "Gönderiyi sil") : "Hikayeyi sil", video ? "Bu kısa video vitrinden kalkar." : "Bu görsel vitrinden kalkar.", [
       { text: "Vazgeç", style: "cancel" },
       {
         text: "Sil",
@@ -135,7 +194,7 @@ export default function ShowcaseScreen() {
             try {
               if (kind === "post") await deletePost({ id, media_url: path });
               else await deleteStory({ id, media_url: path });
-              await removeShowcasePhoto(path);
+              await removeShowcaseMedia([path, thumbnail]);
               await load();
             } catch (caught) {
               setError(caught instanceof Error ? caught.message : "Silinemedi.");
@@ -146,12 +205,16 @@ export default function ShowcaseScreen() {
     ]);
   }
 
+  const photoPosts = posts.filter((post) => post.media_type !== "video");
+  const reels = posts.filter((post) => post.media_type === "video");
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <FormScroll contentContainerStyle={styles.body}>
         <ScreenTitle kicker="SALON" title="Vitrin" />
         {role === "staff" ? <Text style={styles.muted}>Vitrini yalnızca salon sahibi yönetir.</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {progress ? <Text style={styles.muted}>{progress}</Text> : null}
         {role === "owner" ? (
           <>
             <Text style={styles.label}>Yeni gönderi</Text>
@@ -178,6 +241,31 @@ export default function ShowcaseScreen() {
             </View>
             <ActionButton label={pending ? "Yükleniyor…" : "Gönderi paylaş"} onPress={() => void createPost()} disabled={pending} />
 
+            <Text style={styles.label}>Reel (Kısa video)</Text>
+            <Text style={styles.muted}>En fazla 60 saniye ve 35 MB. Galeriden seçin veya çekin.</Text>
+            <TextInput
+              style={styles.input}
+              value={reelCaption}
+              onChangeText={setReelCaption}
+              placeholder="İsteğe bağlı açıklama"
+              placeholderTextColor={colors.muted}
+            />
+            <Text style={styles.muted}>Çalışan etiketle</Text>
+            <View style={styles.chips}>
+              <Chip label="Yok" active={!reelStaffId} onPress={() => setReelStaffId(null)} />
+              {staff.map((person) => (
+                <Chip key={person.id} label={person.name} active={reelStaffId === person.id} onPress={() => setReelStaffId(person.id)} />
+              ))}
+            </View>
+            <Text style={styles.muted}>Hizmet etiketle</Text>
+            <View style={styles.chips}>
+              <Chip label="Yok" active={!reelServiceId} onPress={() => setReelServiceId(null)} />
+              {services.map((item) => (
+                <Chip key={item.id} label={item.name} active={reelServiceId === item.id} onPress={() => setReelServiceId(item.id)} />
+              ))}
+            </View>
+            <ActionButton label={pending ? progress || "Yükleniyor…" : "Reel paylaş"} onPress={() => void createReel()} disabled={pending} />
+
             <Text style={styles.label}>Yeni hikaye</Text>
             <Text style={styles.muted}>Hikaye 24 saat görünür.</Text>
             <TextInput
@@ -196,13 +284,26 @@ export default function ShowcaseScreen() {
                 key={story.id}
                 path={story.media_url}
                 caption={story.caption}
-                onDelete={() => confirmDelete("story", story.id, story.media_url)}
+                onDelete={() => confirmDelete("story", story.id, story.media_url, story.thumbnail_url)}
+              />
+            ))}
+
+            <Text style={styles.label}>Reeller</Text>
+            {reels.length === 0 ? <Text style={styles.muted}>Henüz kısa video yok.</Text> : null}
+            {reels.map((post) => (
+              <MediaRow
+                key={post.id}
+                path={post.thumbnail_url || post.media_url}
+                video
+                duration={formatReelDuration(post.duration_seconds)}
+                caption={post.caption}
+                onDelete={() => confirmDelete("post", post.id, post.media_url, post.thumbnail_url)}
               />
             ))}
 
             <Text style={styles.label}>Gönderiler</Text>
-            {posts.length === 0 ? <Text style={styles.muted}>Henüz gönderi yok.</Text> : null}
-            {posts.map((post) => (
+            {photoPosts.length === 0 ? <Text style={styles.muted}>Henüz gönderi yok.</Text> : null}
+            {photoPosts.map((post) => (
               <MediaRow
                 key={post.id}
                 path={post.media_url}
@@ -236,12 +337,30 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   );
 }
 
-function MediaRow({ path, caption, onDelete }: { path: string; caption: string | null; onDelete: () => void }) {
+function MediaRow({
+  path,
+  caption,
+  onDelete,
+  video = false,
+  duration,
+}: {
+  path: string;
+  caption: string | null;
+  onDelete: () => void;
+  video?: boolean;
+  duration?: string;
+}) {
   const colors = useColors();
   const uri = resolveShowcaseMedia(process.env.EXPO_PUBLIC_SUPABASE_URL, path);
+  const imageUri = video && /\.(mp4|mov)$/i.test(path) ? null : uri;
   return (
     <View style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line, overflow: "hidden" }}>
-      {uri ? <Image source={{ uri }} style={{ width: "100%", aspectRatio: 1 }} /> : null}
+      {imageUri ? <Image source={{ uri: imageUri }} style={{ width: "100%", aspectRatio: 1 }} /> : <View style={{ width: "100%", aspectRatio: 1, backgroundColor: "#1C1916" }} />}
+      {video ? (
+        <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: colors.metal, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+          <Text style={{ color: colors.onMetal, fontWeight: "700", fontSize: 12 }}>Reel{duration ? ` · ${duration}` : ""}</Text>
+        </View>
+      ) : null}
       {caption ? <Text style={{ color: colors.ink, padding: 10 }}>{caption}</Text> : null}
       <View style={{ padding: 10 }}>
         <ActionButton tone="danger" label="Sil" onPress={onDelete} />

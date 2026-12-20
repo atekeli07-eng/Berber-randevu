@@ -1,4 +1,4 @@
-import { formatTry, salonAcceptsBookings, salonPlaceLine } from "@berber/shared";
+import { formatReelDuration, formatTry, salonAcceptsBookings, salonPlaceLine } from "@berber/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { resolveShowcaseMedia } from "@berber/shared";
 import { bookingHref, loadSalonShowcase } from "@/src/showcase";
-import { FeedPostCard, SalonAvatar, StoryViewer, confirmBlock } from "@/src/showcase-ui";
+import { FeedPostCard, ReelPoster, SalonAvatar, StoryViewer, confirmBlock } from "@/src/showcase-ui";
 import { headingFont } from "@/src/fonts";
 import { useColors } from "@/src/theme-context";
 import { ActionButton } from "@/src/ui";
@@ -105,7 +105,22 @@ export default function CustomerSalonProfile() {
             {(data?.posts.length ?? 0) === 0 ? <Text style={{ color: colors.muted }}>Bu salon henüz gönderi paylaşmadı.</Text> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
               {(data?.posts ?? []).map((post) => {
-                const uri = resolveShowcaseMedia(process.env.EXPO_PUBLIC_SUPABASE_URL, post.media_url);
+                const video = post.media_type === "video";
+                const uri = resolveShowcaseMedia(
+                  process.env.EXPO_PUBLIC_SUPABASE_URL,
+                  video ? post.thumbnail_url : post.media_url,
+                );
+                if (video) {
+                  return (
+                    <Pressable
+                      key={post.id}
+                      onPress={() => router.push(`/musteri/reel?id=${post.id}&salon=${salon.slug}`)}
+                      style={{ width: "32%" }}
+                    >
+                      <ReelPoster uri={uri} duration={formatReelDuration(post.duration_seconds)} />
+                    </Pressable>
+                  );
+                }
                 return uri ? (
                   <Image key={post.id} source={{ uri }} style={{ width: "32%", aspectRatio: 1, backgroundColor: colors.line }} />
                 ) : null;
@@ -117,6 +132,7 @@ export default function CustomerSalonProfile() {
           <FeedPostCard
             key={post.id}
             post={post}
+            reelSalonScope
             onChanged={(next) =>
               setData((current) =>
                 current ? { ...current, posts: current.posts.map((item) => (item.id === next.id ? next : item)) } : current,

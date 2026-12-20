@@ -27,8 +27,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       CFBundleDisplayName: "Berberimrandevu",
       ITSAppUsesNonExemptEncryption: false,
-      NSPhotoLibraryUsageDescription: "Salon logosu, kapak, gönderi ve hikaye fotoğrafı seçmek için fotoğraf arşivi kullanılır.",
-      NSCameraUsageDescription: "Gönderi ve hikaye için fotoğraf çekmek üzere kamera kullanılır.",
+      NSPhotoLibraryUsageDescription: "Salon logosu, kapak, gönderi, hikaye ve kısa video seçmek için fotoğraf arşivi kullanılır.",
+      NSCameraUsageDescription: "Gönderi, hikaye ve kısa video çekmek üzere kamera kullanılır.",
+      NSMicrophoneUsageDescription: "Kısa video çekerken ses kaydı için mikrofon kullanılır.",
       NSCalendarsUsageDescription: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
       NSCalendarsFullAccessUsageDescription: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
       UIUserInterfaceStyle: "Light",
@@ -38,7 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: "com.berberimrandevu.app",
     versionCode: 1,
     softwareKeyboardLayoutMode: "resize",
-    permissions: ["READ_CALENDAR", "WRITE_CALENDAR", "CAMERA"],
+    permissions: ["READ_CALENDAR", "WRITE_CALENDAR", "CAMERA", "RECORD_AUDIO"],
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundImage: "./assets/adaptive-icon-background.png",
@@ -50,6 +51,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-font",
     "expo-notifications",
     [
+      "expo-video",
+      {
+        supportsBackgroundPlayback: false,
+        supportsPictureInPicture: false,
+      },
+    ],
+    [
       "expo-calendar",
       {
         calendarPermission: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
@@ -58,9 +66,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-image-picker",
       {
-        photosPermission: "Salon logosu, kapak, gönderi ve hikaye fotoğrafı seçmek için fotoğraf arşivi kullanılır.",
-        cameraPermission: "Gönderi ve hikaye için fotoğraf çekmek üzere kamera kullanılır.",
-        microphonePermission: false,
+        photosPermission: "Salon logosu, kapak, gönderi, hikaye ve kısa video seçmek için fotoğraf arşivi kullanılır.",
+        cameraPermission: "Gönderi, hikaye ve kısa video çekmek üzere kamera kullanılır.",
+        microphonePermission: "Kısa video çekerken ses kaydı için mikrofon kullanılır.",
       },
     ],
     [
