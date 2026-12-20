@@ -208,7 +208,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 function createStyles(colors: Palette) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
-    content: { padding: 20, gap: 12, paddingBottom: 32 },
+    content: { padding: 20, gap: 12, paddingBottom: 120 },
     chips: { gap: 8 },
     chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
     chipOn: { backgroundColor: colors.metal, borderColor: colors.metalDeep },

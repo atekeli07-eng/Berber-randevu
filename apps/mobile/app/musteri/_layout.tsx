@@ -1,10 +1,10 @@
 import { Redirect, Slot, usePathname, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { useAuth } from "@/src/auth";
+import { loadCustomer } from "@/src/customer";
 import { registerCustomerPush } from "@/src/reminders";
-import { ShowcaseComposer } from "@/src/showcase-composer";
-import { AppTabBar } from "@/src/tab-bar";
+import { AppTabBar, type TabProfile } from "@/src/tab-bar";
 import { useColors } from "@/src/theme-context";
 
 export default function CustomerLayout() {
@@ -12,20 +12,27 @@ export default function CustomerLayout() {
   const path = usePathname();
   const router = useRouter();
   const colors = useColors();
-  const [composerOpen, setComposerOpen] = useState(false);
+  const [profile, setProfile] = useState<TabProfile>({ initial: "M" });
   const bare = path.endsWith("/kayit") || path.endsWith("/giris");
   useEffect(() => {
     if (session && !bare) void registerCustomerPush();
   }, [session, bare]);
+  useEffect(() => {
+    if (!session || bare) return;
+    void loadCustomer()
+      .then((person) => setProfile({ initial: (person?.name || "M").slice(0, 1) }))
+      .catch(() => undefined);
+  }, [bare, session]);
   if (!ready) return null;
   if (!session && !bare) return <Redirect href="/baslangic" />;
   if (bare) return <Slot />;
   const showTabs =
-    !path.includes("/randevu/") &&
-    !path.includes("/salon/") &&
-    !path.includes("/reel") &&
-    !path.includes("/paylas") &&
-    !path.includes("/hesap");
+    path === "/musteri" ||
+    path === "/musteri/" ||
+    path === "/musteri/reels" ||
+    path === "/musteri/randevular" ||
+    path === "/musteri/ara" ||
+    path === "/musteri/profil";
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper, paddingTop: 0 }}>
       <View style={{ flex: 1 }}>
@@ -33,30 +40,35 @@ export default function CustomerLayout() {
       </View>
       {showTabs ? (
         <AppTabBar
-          onShare={() => {
-            if (!session) {
-              Alert.alert("Giriş gerekli", "Paylaşmak için müşteri hesabınızla giriş yapın.", [
-                { text: "Vazgeç", style: "cancel" },
-                { text: "Giriş yap", onPress: () => router.push("/musteri/giris") },
-              ]);
-              return;
-            }
-            setComposerOpen(true);
-          }}
+          profile={profile}
           items={[
             {
               key: "kesfet",
-              label: "Keşfet",
-              icon: "discover",
+              label: "Ana Sayfa",
+              icon: "home",
               active: path === "/musteri" || path === "/musteri/",
               onPress: () => router.push("/musteri"),
             },
             {
-              key: "randevular",
-              label: "Randevularım",
+              key: "reels",
+              label: "Reels",
+              icon: "reels",
+              active: path === "/musteri/reels",
+              onPress: () => router.push("/musteri/reels"),
+            },
+            {
+              key: "randevu",
+              label: "Randevu",
               icon: "calendar",
               active: path === "/musteri/randevular",
               onPress: () => router.push("/musteri/randevular"),
+            },
+            {
+              key: "ara",
+              label: "Ara",
+              icon: "search",
+              active: path === "/musteri/ara",
+              onPress: () => router.push("/musteri/ara"),
             },
             {
               key: "profil",
@@ -68,15 +80,6 @@ export default function CustomerLayout() {
           ]}
         />
       ) : null}
-      <ShowcaseComposer
-        visible={composerOpen}
-        mode="customer"
-        onClose={() => setComposerOpen(false)}
-        onPublished={() => {
-          setComposerOpen(false);
-          router.push("/musteri/profil");
-        }}
-      />
     </View>
   );
 }

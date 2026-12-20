@@ -1,18 +1,33 @@
-import { matchesShowcaseMediaFilter, matchesShowcaseQuery, salonAcceptsBookings, salonPlaceLine, type ShowcaseMediaFilter } from "@berber/shared";
-import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { matchesShowcaseMediaFilter, type ShowcaseMediaFilter } from "@berber/shared";
 import { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReelViewer } from "./reel-viewer";
-import type { FeedPost, ShowcaseSalon, StoryGroup } from "./showcase";
-import { FeedPostCard, SalonAvatar, StoryStrip, StoryViewer, type ShowcaseAudience } from "./showcase-ui";
+import {
+  loadOwnPostActivity,
+  type ActivityItem,
+  type FeedPost,
+  type ShowcaseSalon,
+  type StoryGroup,
+} from "./showcase";
+import { FeedPostCard, StoryStrip, StoryViewer, type ShowcaseAudience } from "./showcase-ui";
+import { useTabScrollPadding } from "./tab-padding";
 import { useColors } from "./theme-context";
-import { ActionButton } from "./ui";
+
+export type DiscoverIdentity = {
+  userId: string | null;
+  name: string;
+  initial: string;
+  salon?: ShowcaseSalon | null;
+};
 
 export function DiscoverFeed({
   posts,
   stories,
   salons,
   audience,
+  identity,
   salonOwnerSalonId,
   refreshing,
   onRefresh,
@@ -21,11 +36,14 @@ export function DiscoverFeed({
   onSalonsChange,
   onReload,
   error,
+  onShare,
+  onShareStory,
 }: {
   posts: FeedPost[];
   stories: StoryGroup[];
   salons: ShowcaseSalon[];
   audience: ShowcaseAudience;
+  identity: DiscoverIdentity;
   salonOwnerSalonId?: string | null;
   refreshing: boolean;
   onRefresh: () => void;
@@ -34,12 +52,15 @@ export function DiscoverFeed({
   onSalonsChange: (next: ShowcaseSalon[] | ((current: ShowcaseSalon[]) => ShowcaseSalon[])) => void;
   onReload: () => void;
   error: string | null;
+  onShare: () => void;
+  onShareStory: () => void;
 }) {
   const colors = useColors();
-  const router = useRouter();
+  const bottomPad = useTabScrollPadding();
   const [city, setCity] = useState("Tümü");
   const [mediaFilter, setMediaFilter] = useState<ShowcaseMediaFilter>("all");
-  const [query, setQuery] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
   const [openStory, setOpenStory] = useState<StoryGroup | null>(null);
   const [reelId, setReelId] = useState<string | null>(null);
 
@@ -51,37 +72,42 @@ export function DiscoverFeed({
     for (const post of posts) {
       if (post.salon.city?.trim()) values.add(post.salon.city.trim());
     }
-    return ["Tümü", ...[...values].sort((a, b) => a.localeCompare(b, "tr"))];
+    return [...values].sort((a, b) => a.localeCompare(b, "tr"));
   }, [posts, salons]);
 
   const visiblePosts = posts.filter((post) => {
     const cityOk = city === "Tümü" || (post.salon.city ?? "").toLocaleLowerCase("tr") === city.toLocaleLowerCase("tr");
-    return (
-      cityOk &&
-      matchesShowcaseMediaFilter(post.media_type, mediaFilter) &&
-      matchesShowcaseQuery(query, [
-        post.salon.name,
-        post.salon.city,
-        post.salon.district,
-        post.caption,
-        post.serviceName,
-        post.staffName,
-        post.author_display_name,
-      ])
-    );
+    return cityOk && matchesShowcaseMediaFilter(post.media_type, mediaFilter);
   });
+
+  const ownStories = useMemo(() => {
+    if (audience === "salon" && identity.salon) {
+      return stories.find((group) => group.salon.id === identity.salon?.id) ?? null;
+    }
+    if (!identity.userId) return null;
+    const mine = stories
+      .flatMap((group) => group.stories.map((story) => ({ group, story })))
+      .filter((item) => item.story.author_user_id === identity.userId);
+    if (mine.length === 0) return null;
+    return {
+      salon: mine[0].group.salon,
+      stories: mine.map((item) => item.story),
+    } satisfies StoryGroup;
+  }, [audience, identity.salon, identity.userId, stories]);
 
   const visibleStories = stories.filter((group) => {
     const cityOk = city === "Tümü" || (group.salon.city ?? "").toLocaleLowerCase("tr") === city.toLocaleLowerCase("tr");
-    return cityOk && matchesShowcaseQuery(query, [group.salon.name, group.salon.city, group.salon.district]);
-  });
-
-  const visibleSalons = salons.filter((salon) => {
-    const cityOk = city === "Tümü" || (salon.city ?? "").toLocaleLowerCase("tr") === city.toLocaleLowerCase("tr");
-    return cityOk && matchesShowcaseQuery(query, [salon.name, salon.city, salon.district, salon.description]);
+    if (!cityOk) return false;
+    if (audience === "salon" && identity.salon && group.salon.id === identity.salon.id) return false;
+    if (audience === "customer" && identity.userId) {
+      const others = group.stories.filter((story) => story.author_user_id !== identity.userId);
+      return others.length > 0;
+    }
+    return true;
   });
 
   const reels = posts.filter((post) => post.media_type === "video");
+  const title = city === "Tümü" ? "Keşfet" : city;
 
   function blockSalonFromFeed(salonId: string) {
     onPostsChange((current) => current.filter((item) => item.salon_id !== salonId));
@@ -89,102 +115,73 @@ export function DiscoverFeed({
     onSalonsChange((current) => current.filter((item) => item.id !== salonId));
   }
 
+  function openOwnStory() {
+    if (ownStories) {
+      Alert.alert("Hikayen", undefined, [
+        { text: "Hikayeyi gör", onPress: () => setOpenStory(ownStories) },
+        { text: "Hikaye ekle", onPress: onShareStory },
+        { text: "Vazgeç", style: "cancel" },
+      ]);
+      return;
+    }
+    onShareStory();
+  }
+
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingHorizontal: 8,
+          paddingTop: 4,
+          paddingBottom: 6,
+          backgroundColor: "#FFFFFF",
+        }}
+      >
+        <Pressable
+          onPress={onShare}
+          accessibilityRole="button"
+          accessibilityLabel="Paylaş"
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <Ionicons name="add" size={28} color="#111111" />
+        </Pressable>
+        <Pressable
+          onPress={() => setFilterOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Şehir ve içerik filtresi"
+          style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 8 }}
+        >
+          <Text style={{ color: "#111111", fontSize: 20, fontWeight: "800" }}>{title}</Text>
+          <Ionicons name="chevron-down" size={16} color="#111111" />
+        </Pressable>
+        <Pressable
+          onPress={() => setActivityOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Bildirimler"
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <Ionicons name="heart-outline" size={24} color="#111111" />
+        </Pressable>
+      </View>
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerStyle={{ paddingBottom: 28 }}
+        contentContainerStyle={{ paddingBottom: bottomPad }}
       >
-        <View style={{ paddingHorizontal: 16, paddingTop: 4, gap: 10 }}>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Ara"
-            placeholderTextColor={colors.muted}
-            style={{
-              backgroundColor: colors.card,
-              borderColor: colors.line,
-              borderWidth: 1,
-              borderRadius: 16,
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-              color: colors.ink,
-            }}
-          />
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 10 }}>
-          {cities.map((item) => (
-            <Pressable
-              key={item}
-              onPress={() => setCity(item)}
-              style={{
-                borderRadius: 999,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                backgroundColor: city === item ? colors.metal : colors.card,
-                borderWidth: 1,
-                borderColor: city === item ? colors.metal : colors.line,
-              }}
-            >
-              <Text style={{ color: city === item ? colors.onMetal : colors.ink, fontWeight: "700" }}>{item}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingBottom: 10 }}>
-          {(
-            [
-              { id: "all", label: "Tümü" },
-              { id: "reels", label: "Reels" },
-              { id: "photos", label: "Fotoğraflar" },
-            ] as const
-          ).map((item) => (
-            <Pressable
-              key={item.id}
-              onPress={() => setMediaFilter(item.id)}
-              style={{
-                borderRadius: 999,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                backgroundColor: mediaFilter === item.id ? colors.metal : colors.card,
-                borderWidth: 1,
-                borderColor: mediaFilter === item.id ? colors.metal : colors.line,
-              }}
-            >
-              <Text style={{ color: mediaFilter === item.id ? colors.onMetal : colors.ink, fontWeight: "700" }}>{item.label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-        {error ? <Text style={{ color: colors.bad, paddingHorizontal: 16 }}>{error}</Text> : null}
-        <StoryStrip groups={visibleStories} onOpen={setOpenStory} />
-        {query.trim() && visibleSalons.length > 0 ? (
-          <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
-            <Text style={{ color: colors.muted, fontWeight: "700" }}>Salonlar</Text>
-            {visibleSalons.slice(0, 8).map((salon) => (
-              <Pressable
-                key={salon.id}
-                onPress={() => {
-                  if (audience === "customer") router.push(`/musteri/salon/${salon.slug}`);
-                }}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 10,
-                  backgroundColor: colors.card,
-                  borderRadius: 16,
-                  borderWidth: 1,
-                  borderColor: colors.line,
-                  padding: 10,
-                }}
-              >
-                <SalonAvatar salon={salon} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.ink, fontWeight: "700" }}>{salon.name}</Text>
-                  <Text style={{ color: colors.muted }}>{salonPlaceLine(salon) || "Konum yok"}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
+        {error ? <Text style={{ color: colors.bad, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</Text> : null}
+        <StoryStrip
+          groups={visibleStories}
+          onOpen={setOpenStory}
+          own={{
+            name: identity.name,
+            salon: audience === "salon" ? identity.salon : null,
+            initial: identity.initial,
+            hasStory: Boolean(ownStories),
+            onPress: openOwnStory,
+          }}
+        />
         {visiblePosts.map((post) => (
           <FeedPostCard
             key={post.id}
@@ -198,29 +195,28 @@ export function DiscoverFeed({
           />
         ))}
         {visiblePosts.length === 0 ? (
-          <View style={{ padding: 28, gap: 14 }}>
+          <View style={{ padding: 28 }}>
             <Text style={{ color: colors.muted, textAlign: "center" }}>
               {mediaFilter === "reels" ? "Henüz reel yok" : mediaFilter === "photos" ? "Henüz fotoğraf yok" : "Henüz paylaşım yok"}
             </Text>
-            {audience === "customer" ? (
-              <ActionButton
-                label="Randevu al"
-                onPress={() => {
-                  const first = visibleSalons.find((salon) =>
-                    salonAcceptsBookings({
-                      trialEndsAt: salon.trial_ends_at,
-                      paidUntil: salon.paid_until,
-                      suspended: salon.suspended,
-                    }),
-                  );
-                  if (first) router.push(`/musteri/randevu-al?salon=${first.slug}`);
-                  else router.push("/musteri/randevu-al");
-                }}
-              />
-            ) : null}
           </View>
         ) : null}
       </ScrollView>
+      <FilterSheet
+        visible={filterOpen}
+        cities={cities}
+        city={city}
+        mediaFilter={mediaFilter}
+        onCity={setCity}
+        onMedia={setMediaFilter}
+        onClose={() => setFilterOpen(false)}
+      />
+      <ActivitySheet
+        visible={activityOpen}
+        audience={audience}
+        salonId={identity.salon?.id ?? salonOwnerSalonId}
+        onClose={() => setActivityOpen(false)}
+      />
       <StoryViewer
         group={openStory}
         audience={audience}
@@ -255,5 +251,151 @@ export function DiscoverFeed({
         </View>
       ) : null}
     </View>
+  );
+}
+
+function FilterSheet({
+  visible,
+  cities,
+  city,
+  mediaFilter,
+  onCity,
+  onMedia,
+  onClose,
+}: {
+  visible: boolean;
+  cities: string[];
+  city: string;
+  mediaFilter: ShowcaseMediaFilter;
+  onCity: (value: string) => void;
+  onMedia: (value: ShowcaseMediaFilter) => void;
+  onClose: () => void;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: "rgba(17,17,17,0.28)", justifyContent: "flex-end" }} onPress={onClose}>
+        <Pressable
+          onPress={() => undefined}
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderTopLeftRadius: 22,
+            borderTopRightRadius: 22,
+            padding: 18,
+            paddingBottom: Math.max(insets.bottom, 16),
+            gap: 8,
+          }}
+        >
+          <Text style={{ color: "#111111", fontSize: 18, fontWeight: "800", marginBottom: 4 }}>Keşfet</Text>
+          <FilterRow label="Tüm şehirler" active={city === "Tümü"} onPress={() => onCity("Tümü")} />
+          {cities.map((item) => (
+            <FilterRow key={item} label={item} active={city === item} onPress={() => onCity(item)} />
+          ))}
+          <View style={{ height: 8 }} />
+          {(
+            [
+              { id: "all", label: "Tümü" },
+              { id: "reels", label: "Reels" },
+              { id: "photos", label: "Fotoğraflar" },
+            ] as const
+          ).map((item) => (
+            <FilterRow key={item.id} label={item.label} active={mediaFilter === item.id} onPress={() => onMedia(item.id)} />
+          ))}
+          <Pressable onPress={onClose} style={{ alignItems: "center", paddingVertical: 10 }}>
+            <Text style={{ color: colors.muted, fontWeight: "700" }}>Kapat</Text>
+          </Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function FilterRow({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{
+        borderRadius: 14,
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        backgroundColor: active ? "rgba(0,0,0,0.06)" : "transparent",
+      }}
+    >
+      <Text style={{ color: "#111111", fontWeight: active ? "800" : "600" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function ActivitySheet({
+  visible,
+  audience,
+  salonId,
+  onClose,
+}: {
+  visible: boolean;
+  audience: ShowcaseAudience;
+  salonId?: string | null;
+  onClose: () => void;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const [items, setItems] = useState<ActivityItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      onShow={() => {
+        setLoading(true);
+        setError(null);
+        void loadOwnPostActivity({ audience, salonId })
+          .then(setItems)
+          .catch((caught) => setError(caught instanceof Error ? caught.message : "Hareketler okunamadı."))
+          .finally(() => setLoading(false));
+      }}
+    >
+      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(17,17,17,0.28)" }}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} />
+        <View
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderTopLeftRadius: 22,
+            borderTopRightRadius: 22,
+            maxHeight: "78%",
+            paddingBottom: Math.max(insets.bottom, 16),
+          }}
+        >
+          <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8, flexDirection: "row", justifyContent: "space-between" }}>
+            <Text style={{ color: "#111111", fontSize: 20, fontWeight: "800" }}>Bildirimler</Text>
+            <Pressable onPress={onClose} hitSlop={10}>
+              <Text style={{ color: colors.muted, fontWeight: "700" }}>Kapat</Text>
+            </Pressable>
+          </View>
+          {loading ? (
+            <View style={{ padding: 24, alignItems: "center" }}>
+              <ActivityIndicator color={colors.metal} />
+            </View>
+          ) : (
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 10 }}>
+              {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
+              {items.length === 0 && !error ? <Text style={{ color: colors.muted }}>Henüz hareket yok</Text> : null}
+              {items.map((item) => (
+                <View key={item.id} style={{ paddingVertical: 8, gap: 2 }}>
+                  <Text style={{ color: "#111111", fontWeight: "700" }}>
+                    {item.actorName} {item.kind === "like" ? "gönderini beğendi" : "yorum yaptı"}
+                  </Text>
+                  {item.body ? <Text style={{ color: colors.muted }}>{item.body}</Text> : null}
+                </View>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      </View>
+    </Modal>
   );
 }

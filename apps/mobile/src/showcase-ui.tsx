@@ -1,11 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import {
   CONTENT_REPORT_REASONS,
-  formatReelDuration,
   formatRelativeTimeTr,
   parsePostComment,
   resolveSalonImage,
   resolveShowcaseMedia,
-  salonPlaceLine,
   type ContentReportReason,
   type ContentReportTarget,
 } from "@berber/shared";
@@ -70,7 +69,7 @@ export function SalonAvatar({
         height: size + (ring ? 6 : 0),
         borderRadius: 999,
         borderWidth: ring ? 2 : 0,
-        borderColor: colors.metal,
+        borderColor: "#D4A017",
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -100,23 +99,93 @@ export function SalonAvatar({
 export function StoryStrip({
   groups,
   onOpen,
+  own,
 }: {
   groups: StoryGroup[];
   onOpen: (group: StoryGroup) => void;
+  own?: {
+    name: string;
+    salon?: Pick<ShowcaseSalon, "name" | "logo_path" | "updated_at"> | null;
+    initial: string;
+    hasStory: boolean;
+    onPress: () => void;
+  };
 }) {
   const colors = useColors();
-  if (groups.length === 0) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingVertical: 8 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 14, paddingVertical: 10 }}>
+      {own ? (
+        <Pressable onPress={own.onPress} style={{ width: 72, alignItems: "center", gap: 6 }} accessibilityRole="button" accessibilityLabel="Hikayen">
+          <View>
+            {own.salon ? (
+              <SalonAvatar salon={own.salon} size={62} ring={own.hasStory} />
+            ) : (
+              <InitialAvatar initial={own.initial} size={62} ring={own.hasStory} />
+            )}
+            <View
+              style={{
+                position: "absolute",
+                right: own.hasStory ? 0 : -1,
+                bottom: own.hasStory ? 0 : -1,
+                width: 20,
+                height: 20,
+                borderRadius: 10,
+                backgroundColor: "#111111",
+                alignItems: "center",
+                justifyContent: "center",
+                borderWidth: 2,
+                borderColor: "#FFFFFF",
+              }}
+            >
+              <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700", lineHeight: 16 }}>+</Text>
+            </View>
+          </View>
+          <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 12, fontWeight: "600", width: 72, textAlign: "center" }}>
+            Hikayen
+          </Text>
+        </Pressable>
+      ) : null}
       {groups.map((group) => (
         <Pressable key={group.salon.id} onPress={() => onOpen(group)} style={{ width: 72, alignItems: "center", gap: 6 }}>
-          <SalonAvatar salon={group.salon} size={58} ring />
-          <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 11, fontWeight: "600", width: 72, textAlign: "center" }}>
-            {group.salon.name}
+          <SalonAvatar salon={group.salon} size={62} ring />
+          <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 12, fontWeight: "600", width: 72, textAlign: "center" }}>
+            {group.stories[0]?.author_role === "customer" ? group.stories[0]?.author_display_name || group.salon.name : group.salon.name}
           </Text>
         </Pressable>
       ))}
     </ScrollView>
+  );
+}
+
+export function InitialAvatar({ initial, size = 44, ring = false }: { initial: string; size?: number; ring?: boolean }) {
+  const colors = useColors();
+  return (
+    <View
+      style={{
+        width: size + (ring ? 6 : 0),
+        height: size + (ring ? 6 : 0),
+        borderRadius: 999,
+        borderWidth: ring ? 2 : 0,
+        borderColor: "#D4A017",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: colors.card,
+          borderWidth: 1,
+          borderColor: colors.line,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Text style={{ color: colors.ink, fontWeight: "700" }}>{initial.slice(0, 1).toLocaleUpperCase("tr")}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -148,11 +217,10 @@ export function FeedPostCard({
   const [report, setReport] = useState(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [likersOpen, setLikersOpen] = useState(false);
+  const [muted, setMuted] = useState(true);
   const video = post.media_type === "video";
   const uri = resolveShowcaseMedia(supabaseUrl, video ? post.thumbnail_url || post.media_url : post.media_url);
   const poster = video ? resolveShowcaseMedia(supabaseUrl, post.thumbnail_url) : uri;
-  const place = salonPlaceLine(post.salon);
-  const duration = formatReelDuration(post.duration_seconds);
   const customerShare = post.author_role === "customer";
   const displayName = customerShare ? post.author_display_name || "Müşteri" : post.salon.name;
   const mine = Boolean(session?.user.id && session.user.id === post.author_user_id);
@@ -185,72 +253,82 @@ export function FeedPostCard({
   }
 
   return (
-    <View style={{ backgroundColor: colors.paper, paddingBottom: 18 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 12, gap: 10 }}>
+    <View style={{ backgroundColor: "#FFFFFF", paddingBottom: 16 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 10, gap: 10 }}>
         <Pressable onPress={openSalon}>
-          <SalonAvatar salon={post.salon} size={36} />
+          {customerShare ? (
+            <InitialAvatar initial={displayName} size={32} />
+          ) : (
+            <SalonAvatar salon={post.salon} size={32} />
+          )}
         </Pressable>
-        <Pressable style={{ flex: 1 }} onPress={openSalon}>
-          <Text style={{ color: colors.ink, fontWeight: "700" }}>{displayName}</Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            {customerShare
-              ? [post.salon.name, post.staffName, place].filter(Boolean).join(" · ")
-              : place || post.salon.name}
-          </Text>
+        <Pressable style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6 }} onPress={openSalon}>
+          <Text style={{ color: "#111111", fontWeight: "700" }}>{displayName}</Text>
+          {customerShare ? <AuthorPill /> : null}
         </Pressable>
-        <Pressable onPress={() => setMenu(true)} hitSlop={10}>
-          <Text style={{ color: colors.ink, fontSize: 20, fontWeight: "700" }}>···</Text>
+        <Pressable onPress={() => setMenu(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Gönderi menüsü">
+          <Ionicons name="ellipsis-horizontal" size={20} color="#111111" />
         </Pressable>
       </View>
       {video ? (
-        <Pressable onPress={openReel}>
-          <ReelPoster uri={poster} duration={duration} />
-        </Pressable>
+        <View>
+          <Pressable onPress={openReel}>
+            <FeedInlineVideo uri={resolveShowcaseMedia(supabaseUrl, post.media_url)} poster={poster} muted={muted} />
+          </Pressable>
+          <Pressable
+            onPress={() => setMuted((value) => !value)}
+            accessibilityRole="button"
+            accessibilityLabel={muted ? "Sesi aç" : "Sesi kapat"}
+            style={{
+              position: "absolute",
+              right: 12,
+              bottom: 12,
+              width: 32,
+              height: 32,
+              borderRadius: 16,
+              backgroundColor: "rgba(17,17,17,0.55)",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Ionicons name={muted ? "volume-mute" : "volume-high"} size={16} color="#FFFFFF" />
+          </Pressable>
+        </View>
       ) : uri ? (
         <Image source={{ uri }} style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: colors.line }} resizeMode="cover" />
       ) : (
         <View style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: colors.line }} />
       )}
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingTop: 12, gap: 16 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 10, gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Pressable onPress={() => void like()} hitSlop={8}>
-            <Text style={{ fontSize: 22, color: post.liked ? colors.bad : colors.ink }}>{post.liked ? "♥" : "♡"}</Text>
+          <Pressable onPress={() => void like()} hitSlop={8} accessibilityRole="button" accessibilityLabel={post.liked ? "Beğeniyi kaldır" : "Beğen"}>
+            <Ionicons name={post.liked ? "heart" : "heart-outline"} size={24} color={post.liked ? colors.bad : "#111111"} />
           </Pressable>
-          <Pressable onPress={() => setLikersOpen(true)} hitSlop={8}>
-            <Text style={{ color: colors.ink, fontWeight: "600" }}>{post.likes_count}</Text>
+          <Pressable onPress={() => setLikersOpen(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Beğenenler">
+            <Text style={{ color: "#111111", fontWeight: "600" }}>{post.likes_count}</Text>
           </Pressable>
         </View>
-        <Pressable onPress={() => setCommentsOpen(true)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Text style={{ fontSize: 18, color: colors.ink }}>💬</Text>
-          <Text style={{ color: colors.ink, fontWeight: "600" }}>{post.comments_count}</Text>
+        <Pressable onPress={() => setCommentsOpen(true)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }} accessibilityRole="button" accessibilityLabel="Yorumlar">
+          <Ionicons name="chatbubble-outline" size={22} color="#111111" />
+          <Text style={{ color: "#111111", fontWeight: "600" }}>{post.comments_count}</Text>
         </Pressable>
         <View style={{ flex: 1 }} />
-        {salonView ? null : (
-          <Pressable
-            onPress={() => router.push(bookingHref({ slug: post.salon.slug, serviceId: post.service_id, staffId: post.staff_id }))}
-            style={{ backgroundColor: colors.ink, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 }}
-          >
-            <Text style={{ color: colors.onDark, fontWeight: "700" }}>Randevu al</Text>
-          </Pressable>
-        )}
+        <Pressable
+          onPress={() => router.push(bookingHref({ slug: post.salon.slug, serviceId: post.service_id, staffId: post.staff_id }))}
+          style={{ backgroundColor: "#111111", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}
+        >
+          <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 13 }}>Randevu al</Text>
+        </Pressable>
       </View>
-      {post.caption || post.staffName || post.serviceName ? (
-        <Text style={{ color: colors.ink, paddingHorizontal: 16, paddingTop: 8, lineHeight: 20 }}>
-          {post.caption ? (
-            <>
-              <Text style={{ fontWeight: "700" }}>{displayName} </Text>
-              {post.caption}
-            </>
-          ) : null}
-          {post.staffName || post.serviceName ? (
-            <Text style={{ color: colors.muted }}>
-              {post.caption ? "\n" : ""}
-              {[post.staffName, post.serviceName].filter(Boolean).join(" · ")}
-            </Text>
-          ) : null}
+      {post.caption ? (
+        <Text style={{ color: "#111111", paddingHorizontal: 12, paddingTop: 8, lineHeight: 20 }}>
+          <Text style={{ fontWeight: "700" }}>{displayName} </Text>
+          {post.caption}
         </Text>
       ) : null}
-      <Text style={{ color: colors.muted, paddingHorizontal: 16, paddingTop: 6, fontSize: 12 }}>{formatRelativeTimeTr(post.created_at)}</Text>
+      <Text numberOfLines={1} style={{ color: colors.muted, paddingHorizontal: 12, paddingTop: 6, fontSize: 12 }}>
+        {[post.staffName, post.serviceName, formatRelativeTimeTr(post.created_at)].filter(Boolean).join(" · ")}
+      </Text>
       <SafetyMenu
         visible={menu}
         onClose={() => setMenu(false)}
@@ -346,7 +424,7 @@ export function AuthorPill({ light = false }: { light?: boolean }) {
         paddingVertical: 2,
       }}
     >
-      <Text style={{ color: light ? "#FFFFFF" : colors.muted, fontSize: 11, fontWeight: "700" }}>Müşteri paylaşımı</Text>
+      <Text style={{ color: light ? "#FFFFFF" : colors.muted, fontSize: 11, fontWeight: "700" }}>Müşteri</Text>
     </View>
   );
 }
@@ -626,6 +704,34 @@ export function StoryViewer({
         />
       </View>
     </Modal>
+  );
+}
+
+function FeedInlineVideo({ uri, poster, muted }: { uri: string | null; poster: string | null; muted: boolean }) {
+  if (!uri) {
+    return poster ? (
+      <Image source={{ uri: poster }} style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: "#1C1916" }} resizeMode="cover" />
+    ) : (
+      <View style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: "#1C1916" }} />
+    );
+  }
+  return <FeedInlineVideoPlayer uri={uri} poster={poster} muted={muted} />;
+}
+
+function FeedInlineVideoPlayer({ uri, poster, muted }: { uri: string; poster: string | null; muted: boolean }) {
+  const player = useVideoPlayer(uri, (instance) => {
+    instance.loop = true;
+    instance.muted = muted;
+    instance.play();
+  });
+  useEffect(() => {
+    player.muted = muted;
+  }, [muted, player]);
+  return (
+    <View style={{ width: "100%", aspectRatio: 4 / 5, backgroundColor: "#1C1916" }}>
+      {poster ? <Image source={{ uri: poster }} style={{ position: "absolute", width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+      <VideoView player={player} style={{ width: "100%", height: "100%" }} contentFit="cover" nativeControls={false} />
+    </View>
   );
 }
 

@@ -1,5 +1,6 @@
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import type { ReactElement, ReactNode } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { headingFont, headingFontBold } from "./fonts";
 import { BRAND_MARK_SIZE, LIGHT_BACKGROUND } from "./theme";
 import { useColors, useTheme } from "./theme-context";
@@ -85,13 +86,18 @@ export function FormScroll({
   refreshControl?: ReactElement;
   center?: boolean;
 }) {
+  const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: LIGHT_BACKGROUND }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         refreshControl={refreshControl}
-        contentContainerStyle={[{ flexGrow: 1, paddingBottom: 48 }, center ? { justifyContent: "center" } : null, contentContainerStyle]}
+        contentContainerStyle={[
+          { flexGrow: 1, paddingBottom: 96 + insets.bottom },
+          center ? { justifyContent: "center" } : null,
+          contentContainerStyle,
+        ]}
       >
         {children}
       </ScrollView>

@@ -17,6 +17,7 @@ import {
   type ShowcaseSalon,
 } from "@/src/showcase";
 import { CommentsSheet, LikersSheet } from "@/src/showcase-ui";
+import { useTabScrollPadding } from "@/src/tab-padding";
 import { useColors } from "@/src/theme-context";
 import { ActionButton } from "@/src/ui";
 import type { SalonStory } from "@berber/shared";
@@ -24,6 +25,7 @@ import type { SalonStory } from "@berber/shared";
 export default function SalonProfileScreen() {
   const colors = useColors();
   const router = useRouter();
+  const bottomPad = useTabScrollPadding();
   const [role, setRole] = useState<"owner" | "staff" | null>(null);
   const [salon, setSalon] = useState<ShowcaseSalon | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -116,7 +118,7 @@ export default function SalonProfileScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: bottomPad }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Profil</Text>
           <HamburgerButton onPress={() => setMenu(true)} />

@@ -3,15 +3,14 @@ import { Redirect, Slot, usePathname, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { resolveSalonImage } from "@berber/shared";
 import { useAuth } from "@/src/auth";
-import { loadAccess, loadSalonGraph } from "@/src/data";
-import { ShowcaseComposer } from "@/src/showcase-composer";
+import { loadAccess } from "@/src/data";
 import { getSupabase } from "@/src/supabase";
-import { AppTabBar } from "@/src/tab-bar";
+import { AppTabBar, type TabProfile } from "@/src/tab-bar";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
 import { ActionButton, ThemeSwitch } from "@/src/ui";
-import type { Service, Staff } from "@berber/shared";
 
 export default function PanelLayout() {
   const { ready, session } = useAuth();
@@ -20,18 +19,17 @@ export default function PanelLayout() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const path = usePathname();
-  const [role, setRole] = useState<"owner" | "staff" | null>(null);
   const [gate, setGate] = useState<"loading" | "open" | "closed">("loading");
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [salonId, setSalonId] = useState<string | null>(null);
-  const [staff, setStaff] = useState<Staff[]>([]);
-  const [services, setServices] = useState<Service[]>([]);
+  const [profile, setProfile] = useState<TabProfile>({ initial: "S" });
 
   useEffect(() => {
     if (!session) return;
     void loadAccess()
       .then((access) => {
-        setRole(access.role);
+        setProfile({
+          initial: access.salon.name.slice(0, 1),
+          uri: resolveSalonImage(process.env.EXPO_PUBLIC_SUPABASE_URL, access.salon.logo_path, access.salon.updated_at),
+        });
         setGate(
           salonAcceptsBookings({
             trialEndsAt: access.salon.trial_ends_at,
@@ -51,7 +49,6 @@ export default function PanelLayout() {
             return;
           }
         }
-        setRole("owner");
         setGate("open");
       });
   }, [session]);
@@ -74,46 +71,36 @@ export default function PanelLayout() {
     );
   }
 
-  const hideTabs =
-    /\/randevu\/.+/.test(path) ||
-    path.includes("/personel/") ||
-    /\/musteriler\/.+/.test(path) ||
-    path.includes("/ayarlar") ||
-    path.includes("/hizmetler") ||
-    path.includes("/personel") ||
-    path.includes("/musteriler") ||
-    path.includes("/vitrin") ||
-    path.includes("/randevular");
-
-  async function openComposer() {
-    if (role !== "owner") return;
-    try {
-      const graph = await loadSalonGraph();
-      setSalonId(graph.salon.id);
-      setStaff(graph.staff.filter((person) => person.active));
-      setServices(graph.services.filter((item) => item.active));
-      setComposerOpen(true);
-    } catch {
-      setComposerOpen(true);
-    }
-  }
+  const showTabs =
+    path === "/panel" ||
+    path === "/panel/" ||
+    path === "/panel/reels" ||
+    path === "/panel/randevu" ||
+    path === "/panel/ara" ||
+    path === "/panel/profil";
 
   return (
     <View style={styles.root}>
       <View style={styles.content}>
         <Slot />
       </View>
-      {hideTabs ? null : (
+      {showTabs ? (
         <AppTabBar
-          showShare={role === "owner"}
-          onShare={() => void openComposer()}
+          profile={profile}
           items={[
             {
               key: "kesfet",
-              label: "Keşfet",
-              icon: "discover",
+              label: "Ana Sayfa",
+              icon: "home",
               active: path === "/panel" || path === "/panel/",
               onPress: () => router.push("/panel"),
+            },
+            {
+              key: "reels",
+              label: "Reels",
+              icon: "reels",
+              active: path === "/panel/reels",
+              onPress: () => router.push("/panel/reels"),
             },
             {
               key: "randevu",
@@ -121,6 +108,13 @@ export default function PanelLayout() {
               icon: "calendar",
               active: path === "/panel/randevu" || path.startsWith("/panel/randevular"),
               onPress: () => router.push("/panel/randevu"),
+            },
+            {
+              key: "ara",
+              label: "Ara",
+              icon: "search",
+              active: path === "/panel/ara",
+              onPress: () => router.push("/panel/ara"),
             },
             {
               key: "profil",
@@ -131,19 +125,7 @@ export default function PanelLayout() {
             },
           ]}
         />
-      )}
-      <ShowcaseComposer
-        visible={composerOpen}
-        mode="salon"
-        salonId={salonId}
-        staff={staff}
-        services={services}
-        onClose={() => setComposerOpen(false)}
-        onPublished={() => {
-          setComposerOpen(false);
-          router.push("/panel/profil");
-        }}
-      />
+      ) : null}
     </View>
   );
 }

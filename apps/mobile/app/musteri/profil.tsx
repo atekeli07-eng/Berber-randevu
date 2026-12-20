@@ -9,11 +9,13 @@ import { HamburgerButton, MenuSheet } from "@/src/menu-sheet";
 import { loadMyCustomerFeedPosts, type FeedPost } from "@/src/showcase";
 import { CommentsSheet, LikersSheet } from "@/src/showcase-ui";
 import { getSupabase } from "@/src/supabase";
+import { useTabScrollPadding } from "@/src/tab-padding";
 import { useColors } from "@/src/theme-context";
 
 export default function CustomerProfileScreen() {
   const colors = useColors();
   const router = useRouter();
+  const bottomPad = useTabScrollPadding();
   const [name, setName] = useState("Müşteri");
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export default function CustomerProfileScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: bottomPad }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Profil</Text>
           <HamburgerButton onPress={() => setMenu(true)} />
