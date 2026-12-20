@@ -1,9 +1,10 @@
-import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { deleteCustomerAccount, linkSalon, loadCustomer } from "@/src/customer";
 import { headingFont } from "@/src/fonts";
+import { loadBlockedSalons, unblockSalon, type BlockedSalon } from "@/src/showcase";
 import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
@@ -19,10 +20,25 @@ export default function CustomerAccount() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [blocked, setBlocked] = useState<BlockedSalon[]>([]);
 
   useEffect(() => {
     void loadCustomer().then((profile) => setPhone(profile?.phone ?? ""));
   }, []);
+
+  const loadBlocks = useCallback(async () => {
+    try {
+      setBlocked(await loadBlockedSalons());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Engellenen salonlar okunamadı.");
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadBlocks();
+    }, [loadBlocks]),
+  );
 
   async function addSalon() {
     setPending(true);
@@ -31,7 +47,7 @@ export default function CustomerAccount() {
       const salon = await linkSalon(code);
       setInfo(`${salon.name} eklendi.`);
       setCode("");
-      router.replace(`/musteri?kod=${salon.referral_code}`);
+      router.replace(`/musteri/randevu-al?kod=${salon.referral_code}`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Salon eklenemedi.");
     } finally {
@@ -63,6 +79,22 @@ export default function CustomerAccount() {
         <Text style={styles.label}>Başka salon ekle</Text>
         <TextInput style={styles.input} autoCapitalize="characters" value={code} onChangeText={setCode} placeholder="Davet kodu" placeholderTextColor={colors.muted} />
         <ActionButton label={pending ? "Ekleniyor…" : "Kodu ekle"} onPress={() => void addSalon()} disabled={pending} />
+        <Text style={styles.label}>Engellenen salonlar</Text>
+        {blocked.length === 0 ? <Text style={styles.muted}>Engellenmiş salon yok.</Text> : null}
+        {blocked.map((item) => (
+          <View key={item.salon_id} style={{ gap: 6 }}>
+            <Text style={{ color: colors.ink, fontWeight: "700" }}>{item.salon?.name ?? "Salon"}</Text>
+            <ActionButton
+              tone="ghost"
+              label="Engeli kaldır"
+              onPress={() => {
+                void unblockSalon(item.salon_id)
+                  .then(() => loadBlocks())
+                  .catch((caught) => setError(caught instanceof Error ? caught.message : "Engel kaldırılamadı."));
+              }}
+            />
+          </View>
+        ))}
         <Text style={styles.label}>Hesabı sil</Text>
         <Text style={styles.muted}>Ad ve telefon silinir. Salonun takvimindeki randevu saati kalır, adınız silinmiş müşteri olur.</Text>
         <TextInput style={styles.input} value={confirm} onChangeText={setConfirm} placeholder={phone || "05xx"} placeholderTextColor={colors.muted} keyboardType="phone-pad" />

@@ -60,7 +60,7 @@ export default function MyAppointments() {
                 <Pressable
                   onPress={() =>
                     router.push(
-                      `/musteri?hizmet=${item.serviceId ?? ""}&calisan=${item.staffId ?? ""}&salon=${item.salonSlug}`,
+                      `/musteri/randevu-al?hizmet=${item.serviceId ?? ""}&calisan=${item.staffId ?? ""}&salon=${item.salonSlug}`,
                     )
                   }
                 >

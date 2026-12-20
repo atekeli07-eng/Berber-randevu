@@ -16,7 +16,9 @@ declare
     'public.admin_update_billing_settings(integer, text, text, text, integer)',
     'public.approve_salon_payment(uuid)',
     'public.is_platform_admin()',
-    'public.report_bank_transfer(text)'
+    'public.report_bank_transfer(text)',
+    'public.admin_list_content_reports()',
+    'public.admin_resolve_content_report(uuid, text, boolean)'
   ];
   open_to_anon text[] := array[
     'public.book_appointment(text, uuid, uuid, timestamptz, text, text, boolean, text)',

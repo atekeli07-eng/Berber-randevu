@@ -27,7 +27,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       CFBundleDisplayName: "Berberimrandevu",
       ITSAppUsesNonExemptEncryption: false,
-      NSPhotoLibraryUsageDescription: "Salon logosu ve kapak görseli seçmek için fotoğraf arşivi kullanılır.",
+      NSPhotoLibraryUsageDescription: "Salon logosu, kapak, gönderi ve hikaye fotoğrafı seçmek için fotoğraf arşivi kullanılır.",
+      NSCameraUsageDescription: "Gönderi ve hikaye için fotoğraf çekmek üzere kamera kullanılır.",
       NSCalendarsUsageDescription: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
       NSCalendarsFullAccessUsageDescription: "Randevunuzu telefon takviminize eklemek için takvim izni kullanılır.",
       UIUserInterfaceStyle: "Light",
@@ -37,7 +38,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: "com.berberimrandevu.app",
     versionCode: 1,
     softwareKeyboardLayoutMode: "resize",
-    permissions: ["READ_CALENDAR", "WRITE_CALENDAR"],
+    permissions: ["READ_CALENDAR", "WRITE_CALENDAR", "CAMERA"],
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundImage: "./assets/adaptive-icon-background.png",
@@ -57,8 +58,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-image-picker",
       {
-        photosPermission: "Salon logosu ve kapak görseli seçmek için fotoğraf arşivi kullanılır.",
-        cameraPermission: false,
+        photosPermission: "Salon logosu, kapak, gönderi ve hikaye fotoğrafı seçmek için fotoğraf arşivi kullanılır.",
+        cameraPermission: "Gönderi ve hikaye için fotoğraf çekmek üzere kamera kullanılır.",
         microphonePermission: false,
       },
     ],

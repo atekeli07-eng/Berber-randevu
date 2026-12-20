@@ -7,7 +7,8 @@ import { registerCustomerPush } from "@/src/reminders";
 import { useColors } from "@/src/theme-context";
 
 const TABS = [
-  { href: "/musteri", label: "Randevu" },
+  { href: "/musteri", label: "Keşfet" },
+  { href: "/musteri/randevu-al", label: "Randevu" },
   { href: "/musteri/randevular", label: "Randevularım" },
   { href: "/musteri/hesap", label: "Hesap" },
 ] as const;
@@ -25,7 +26,7 @@ export default function CustomerLayout() {
   if (!ready) return null;
   if (!session && !bare) return <Redirect href="/baslangic" />;
   if (bare) return <Slot />;
-  const showTabs = !path.includes("/randevu/");
+  const showTabs = !path.includes("/randevu/") && !path.includes("/salon/");
   return (
     <View style={{ flex: 1, backgroundColor: colors.paper }}>
       <View style={{ flex: 1 }}>
@@ -34,7 +35,7 @@ export default function CustomerLayout() {
       {showTabs ? <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.card, paddingBottom: Math.max(insets.bottom, 8) }}>
         {TABS.map((tab) => (
           <Pressable key={tab.href} style={{ flex: 1, alignItems: "center", paddingVertical: 12 }} onPress={() => router.push(tab.href)}>
-            <Text style={{ fontWeight: "700", color: path === tab.href ? colors.clay : colors.muted }}>{tab.label}</Text>
+            <Text style={{ fontWeight: "700", fontSize: 12, color: path === tab.href ? colors.clay : colors.muted }}>{tab.label}</Text>
           </Pressable>
         ))}
       </View> : null}
