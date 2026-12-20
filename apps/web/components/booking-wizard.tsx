@@ -37,6 +37,7 @@ import {
   writeDeviceCustomer,
   type DeviceAppointment,
 } from "@/lib/device-bookings";
+import { HideAppointmentButton } from "./hide-appointment";
 import { translateError } from "@/lib/errors";
 import {
   CalendarIcon,
@@ -377,6 +378,7 @@ export function BookingWizard({
 
       {view === "mine" ? (
         <MyAppointments
+          signedIn={Boolean(account)}
           items={mine}
           timeZone={salon.timezone}
           onBack={() => setView("book")}
@@ -685,10 +687,12 @@ export function BookingWizard({
 function MyAppointments({
   items,
   timeZone,
+  signedIn,
   onBack,
 }: {
   items: DeviceAppointment[];
   timeZone: string;
+  signedIn: boolean;
   onBack: () => void;
 }) {
   return (
@@ -726,6 +730,9 @@ function MyAppointments({
                 <Link href={rebookPath(item.salonSlug, rebookTarget({ serviceId: item.serviceId, staffId: item.staffId }))} className="mt-2 block font-semibold text-metal">
                   Tekrar randevu al
                 </Link>
+              ) : null}
+              {signedIn && !item.preview && item.status ? (
+                <HideAppointmentButton id={item.id} side="customer" status={item.status} startsAt={item.startsAt} />
               ) : null}
             </li>
           ))}

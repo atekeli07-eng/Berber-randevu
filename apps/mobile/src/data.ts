@@ -25,6 +25,7 @@ export type MobileAppointment = {
   serviceId: string;
   serviceName: string;
   notes: string | null;
+  hiddenBySalon: boolean;
 };
 
 function relatedName(value: unknown): string {
@@ -108,34 +109,41 @@ export async function loadSalonGraph(): Promise<{
   };
 }
 
-export async function loadAppointments(salon: Salon, date: string): Promise<MobileAppointment[]> {
+export async function loadAppointments(
+  salon: Salon,
+  date: string,
+  options?: { includeHidden?: boolean },
+): Promise<MobileAppointment[]> {
   const supabase = getSupabase();
   const bounds = dayBounds(date, salon.timezone);
-  const { data, error } = await supabase
+  let query = supabase
     .from("appointments")
     .select("*, staff(name), services(name)")
     .eq("salon_id", salon.id)
-    .neq("status", "cancelled")
     .gte("starts_at", bounds.start.toISOString())
     .lt("starts_at", bounds.end.toISOString())
     .order("starts_at");
+  if (!options?.includeHidden) query = query.is("hidden_by_salon_at", null);
+  const { data, error } = await query;
   if (error) throw new Error(translateError(error));
-  return (data ?? []).map((row) => {
-    const record = row as Record<string, unknown>;
-    return {
-      id: String(record.id),
-      customerName: String(record.customer_name ?? ""),
-      customerPhone: String(record.customer_phone ?? ""),
-      startsAt: String(record.starts_at),
-      endsAt: String(record.ends_at),
-      status: asStatus(record.status),
-      staffId: String(record.staff_id),
-      staffName: relatedName(record.staff),
-      serviceId: record.service_id ? String(record.service_id) : "",
-      serviceName: relatedName(record.services),
-      notes: record.notes ? String(record.notes) : null,
-    };
-  });
+  return (data ?? []).map((row) => mapAppointment(row as Record<string, unknown>));
+}
+
+function mapAppointment(record: Record<string, unknown>): MobileAppointment {
+  return {
+    id: String(record.id),
+    customerName: String(record.customer_name ?? ""),
+    customerPhone: String(record.customer_phone ?? ""),
+    startsAt: String(record.starts_at),
+    endsAt: String(record.ends_at),
+    status: asStatus(record.status),
+    staffId: String(record.staff_id),
+    staffName: relatedName(record.staff),
+    serviceId: record.service_id ? String(record.service_id) : "",
+    serviceName: relatedName(record.services),
+    notes: record.notes ? String(record.notes) : null,
+    hiddenBySalon: Boolean(record.hidden_by_salon_at),
+  };
 }
 
 export async function loadAppointment(id: string): Promise<{ salon: Salon; item: MobileAppointment | null }> {
@@ -146,25 +154,14 @@ export async function loadAppointment(id: string): Promise<{ salon: Salon; item:
     .select("*, staff(name), services(name)")
     .eq("id", id)
     .eq("salon_id", graph.salon.id)
+    .is("hidden_by_salon_at", null)
     .maybeSingle();
   if (error) throw new Error(translateError(error));
   if (!data) return { salon: graph.salon, item: null };
   const record = data as Record<string, unknown>;
   return {
     salon: graph.salon,
-    item: {
-      id: String(record.id),
-      customerName: String(record.customer_name ?? ""),
-      customerPhone: String(record.customer_phone ?? ""),
-      startsAt: String(record.starts_at),
-      endsAt: String(record.ends_at),
-      status: asStatus(record.status),
-      staffId: String(record.staff_id),
-      staffName: relatedName(record.staff),
-      serviceId: record.service_id ? String(record.service_id) : "",
-      serviceName: relatedName(record.services),
-      notes: record.notes ? String(record.notes) : null,
-    },
+    item: mapAppointment(record),
   };
 }
 
@@ -177,6 +174,11 @@ export async function setAppointmentStatus(id: string, status: "done" | "cancell
   const { error } = await supabase.from("appointments").update({ status }).eq("id", id);
   if (error) throw new Error(translateError(error));
   if (status === "cancelled") notifyAppointmentPush(id, "cancelled_by_salon");
+}
+
+export async function hideSalonAppointment(id: string): Promise<void> {
+  const { error } = await getSupabase().rpc("hide_appointment_for_salon", { p_appointment_id: id });
+  if (error) throw new Error(translateError(error));
 }
 
 export type SalonCustomerVisit = {

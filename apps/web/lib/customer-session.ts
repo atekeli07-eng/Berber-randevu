@@ -29,6 +29,7 @@ export async function loadBookingAccount(salonId: string, salonSlug: string): Pr
     .from("appointments")
     .select("id, starts_at, ends_at, status, customer_name, service:services(id, name), staff:staff(id, name), salon:salons(name, slug)")
     .eq("customer_id", user.id)
+    .is("hidden_by_customer_at", null)
     .order("starts_at", { ascending: false });
   const appointments = ((rows ?? []) as Array<Record<string, unknown>>)
     .map((row) => toAppointment(row))

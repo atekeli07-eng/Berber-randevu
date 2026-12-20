@@ -1,10 +1,11 @@
-import { addCalendarDays, formatDayHeading, formatSlotTime, formatTurkishMobile } from "@berber/shared";
+import { addCalendarDays, canHideAppointment, formatDayHeading, formatSlotTime, formatTurkishMobile } from "@berber/shared";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { loadAppointments, loadSalonGraph, todayInSalon, type MobileAppointment } from "@/src/data";
+import { hideSalonAppointment, loadAppointments, loadSalonGraph, todayInSalon, type MobileAppointment } from "@/src/data";
 import { DeskSheets } from "@/src/desk-form";
+import { SwipeToDeleteRow } from "@/src/swipe-to-delete";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
 import { BackLink } from "@/src/menu-sheet";
@@ -60,6 +61,16 @@ export default function AppointmentsScreen({ embedded = false }: { embedded?: bo
     }, [load]),
   );
 
+  async function hide(id: string) {
+    try {
+      await hideSalonAppointment(id);
+      setRows((current) => current.filter((row) => row.id !== id));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Randevu silinemedi.");
+      await load();
+    }
+  }
+
   const today = salon ? todayInSalon(salon) : null;
 
   return (
@@ -97,23 +108,28 @@ export default function AppointmentsScreen({ embedded = false }: { embedded?: bo
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {rows.length === 0 ? <Text style={styles.muted}>Randevu yok</Text> : null}
         {rows.map((item) => (
-          <Pressable
+          <SwipeToDeleteRow
             key={item.id}
-            onPress={() => router.push(`/panel/randevu/${item.id}`)}
-            style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+            enabled={canHideAppointment(item.status, item.startsAt)}
+            onDelete={() => hide(item.id)}
           >
-            <Text style={styles.time}>
-              {salon ? formatSlotTime(new Date(item.startsAt), salon.timezone) : ""} · {item.customerName}
-            </Text>
-            <Text style={styles.muted}>
-              {[item.staffName, item.serviceName, item.customerPhone ? formatTurkishMobile(item.customerPhone) : ""]
-                .filter(Boolean)
-                .join(" · ")}
-            </Text>
-            <Text style={styles.status}>
-              {item.status === "booked" ? "Rezerve" : item.status === "done" ? "Tamamlandı" : item.status === "blocked" ? "Kapalı" : "İptal"}
-            </Text>
-          </Pressable>
+            <Pressable
+              onPress={() => router.push(`/panel/randevu/${item.id}`)}
+              style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+            >
+              <Text style={styles.time}>
+                {salon ? formatSlotTime(new Date(item.startsAt), salon.timezone) : ""} · {item.customerName}
+              </Text>
+              <Text style={styles.muted}>
+                {[item.staffName, item.serviceName, item.customerPhone ? formatTurkishMobile(item.customerPhone) : ""]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+              <Text style={styles.status}>
+                {item.status === "booked" ? "Rezerve" : item.status === "done" ? "Tamamlandı" : item.status === "blocked" ? "Kapalı" : "İptal"}
+              </Text>
+            </Pressable>
+          </SwipeToDeleteRow>
         ))}
       </FormScroll>
       <DeskSheets

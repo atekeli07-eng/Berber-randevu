@@ -25,6 +25,7 @@ import type { AgendaItem } from "@/lib/agenda";
 import { translateError } from "@/lib/errors";
 import { notifyAppointmentPush } from "@/lib/appointment-push";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { HideAppointmentButton } from "./hide-appointment";
 import { MonthCalendar } from "./month-calendar";
 import { Button, Card, Field, Notice, cx, inputClass } from "./ui";
 
@@ -64,7 +65,6 @@ export function AppointmentsBoard({
   }, [appointments, date]);
 
   const visible = (activeDate === date ? items : []).filter((item) => {
-    if (item.status === "cancelled") return false;
     if (staffFilter !== "all" && item.staffId !== staffFilter) return false;
     if (statusFilter !== "all" && item.status !== statusFilter) return false;
     return true;
@@ -80,7 +80,7 @@ export function AppointmentsBoard({
 
   async function setStatus(id: string, status: "done" | "cancelled") {
     const nextItems = (current: AgendaItem[]) =>
-      status === "cancelled" ? current.filter((item) => item.id !== id) : current.map((item) => (item.id === id ? { ...item, status } : item));
+      current.map((item) => (item.id === id ? { ...item, status } : item));
     if (preview) {
       setItems(nextItems);
       return;
@@ -150,6 +150,7 @@ export function AppointmentsBoard({
                 <option value="all">Tümü</option>
                 <option value="booked">Rezerve</option>
                 <option value="done">Tamamlandı</option>
+                <option value="cancelled">İptal</option>
                 <option value="blocked">Kapalı</option>
               </select>
             </Field>
@@ -161,7 +162,14 @@ export function AppointmentsBoard({
             <div className="space-y-3">
               {visible.length === 0 ? <p className="text-sm text-muted">Bu süzgeçte randevu yok.</p> : null}
               {visible.map((item) => (
-                <AppointmentCard key={item.id} item={item} timeZone={salon.timezone} onStatus={setStatus} />
+                <AppointmentCard
+                  key={item.id}
+                  item={item}
+                  timeZone={salon.timezone}
+                  preview={preview}
+                  onStatus={setStatus}
+                  onHidden={(id) => setItems((current) => current.filter((row) => row.id !== id))}
+                />
               ))}
             </div>
           ) : (
@@ -199,11 +207,15 @@ export function AppointmentsBoard({
 function AppointmentCard({
   item,
   timeZone,
+  preview,
   onStatus,
+  onHidden,
 }: {
   item: AgendaItem;
   timeZone: string;
+  preview: boolean;
   onStatus: (id: string, status: "done" | "cancelled") => void;
+  onHidden: (id: string) => void;
 }) {
   return (
     <Card className={cx(item.status === "cancelled" && "opacity-60")}>
@@ -230,6 +242,14 @@ function AppointmentCard({
           </Button>
         </div>
       ) : null}
+      <HideAppointmentButton
+        id={item.id}
+        side="salon"
+        status={item.status}
+        startsAt={item.startsAt}
+        preview={preview}
+        onHidden={() => onHidden(item.id)}
+      />
     </Card>
   );
 }
