@@ -11,12 +11,14 @@ export function HideAppointmentButton({
   side,
   status,
   startsAt,
+  preview = false,
   onHidden,
 }: {
   id: string;
   side: "customer" | "salon";
   status: string;
   startsAt: string;
+  preview?: boolean;
   onHidden?: () => void;
 }) {
   const router = useRouter();
@@ -27,6 +29,10 @@ export function HideAppointmentButton({
 
   async function hide() {
     if (!window.confirm("Bu randevu listenizden kaldırılacak.")) return;
+    if (preview) {
+      onHidden?.();
+      return;
+    }
     setPending(true);
     setError(null);
     const supabase = createBrowserSupabase();
@@ -50,9 +56,10 @@ export function HideAppointmentButton({
         onClick={() => void hide()}
         aria-label="Sil"
         title="Sil"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-paper hover:text-bad disabled:opacity-50"
+        className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-muted hover:bg-paper hover:text-bad disabled:opacity-50"
       >
         <TrashIcon />
+        Sil
       </button>
     </div>
   );

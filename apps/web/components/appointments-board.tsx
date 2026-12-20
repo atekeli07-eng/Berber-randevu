@@ -242,15 +242,14 @@ function AppointmentCard({
           </Button>
         </div>
       ) : null}
-      {preview ? null : (
-        <HideAppointmentButton
-          id={item.id}
-          side="salon"
-          status={item.status}
-          startsAt={item.startsAt}
-          onHidden={() => onHidden(item.id)}
-        />
-      )}
+      <HideAppointmentButton
+        id={item.id}
+        side="salon"
+        status={item.status}
+        startsAt={item.startsAt}
+        preview={preview}
+        onHidden={() => onHidden(item.id)}
+      />
     </Card>
   );
 }
