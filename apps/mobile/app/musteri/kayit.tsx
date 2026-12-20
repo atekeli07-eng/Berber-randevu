@@ -75,7 +75,6 @@ export default function CustomerSignup() {
     <SafeAreaView style={styles.safe}>
       <FormScroll contentContainerStyle={styles.body}>
         <Text style={styles.title}>Randevu almak istiyorum</Text>
-        <Text style={styles.muted}>Salonun 6 haneli kodunu girin. Kod doğruysa salonun adı görünür.</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Text style={styles.label}>Davet kodu</Text>
         <TextInput
@@ -100,7 +99,6 @@ export default function CustomerSignup() {
             <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
             <Text style={styles.label}>Şifre</Text>
             <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry />
-            <Text style={styles.muted}>En az 8 karakter. Sonraki girişte telefon ve şifre kullanılır.</Text>
             <ActionButton label={pending ? "Kaydediliyor…" : "Kayıt ol ve randevuya geç"} onPress={() => void submit()} disabled={pending} />
           </View>
         ) : null}

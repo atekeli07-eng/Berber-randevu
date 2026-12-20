@@ -2,6 +2,7 @@ import { SALON_MEDIA_BUCKET } from "./constants";
 
 export const SALON_POST_CAPTION_MAX = 500;
 export const SALON_STORY_CAPTION_MAX = 160;
+export const SALON_POST_COMMENT_MAX = 500;
 export const SALON_POST_MAX_EDGE = 1440;
 export const SALON_STORY_MAX_EDGE = 1440;
 export const SALON_SHOWCASE_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
@@ -21,7 +22,7 @@ export type ShowcaseVideoKind = "reels";
 export type ShowcaseMediaFilter = "all" | "reels" | "photos";
 export type SalonVideoExtension = "mp4" | "mov";
 export type SalonImageExtension = "webp" | "jpg" | "jpeg" | "png";
-export type ContentReportTarget = "post" | "story" | "salon";
+export type ContentReportTarget = "post" | "story" | "salon" | "comment";
 export type ContentReportStatus = "open" | "reviewed" | "removed" | "dismissed";
 export type ShowcaseAuthorRole = "salon" | "customer";
 
@@ -37,6 +38,7 @@ export type SalonPost = {
   media_type: "image" | "video";
   caption: string | null;
   likes_count: number;
+  comments_count: number;
   thumbnail_url: string | null;
   duration_seconds: number | null;
   created_at: string;
@@ -61,6 +63,25 @@ export type SalonStory = {
 
 export function isContentReportReason(value: string): value is ContentReportReason {
   return (CONTENT_REPORT_REASONS as readonly string[]).includes(value);
+}
+
+export function parsePostComment(
+  input: string,
+): { ok: true; value: string } | { ok: false; error: string } {
+  const value = input.trim().replace(/\s+/g, " ");
+  if (!value) return { ok: false, error: "Yorum yazın." };
+  if (value.length > SALON_POST_COMMENT_MAX) {
+    return { ok: false, error: `Yorum en fazla ${SALON_POST_COMMENT_MAX} karakter olabilir.` };
+  }
+  return { ok: true, value };
+}
+
+export function formatLikeCountTr(count: number): string {
+  return `${Math.max(0, count)} beğeni`;
+}
+
+export function formatCommentCountTr(count: number): string {
+  return `${Math.max(0, count)} yorum`;
 }
 
 export function parseShowcaseCaption(

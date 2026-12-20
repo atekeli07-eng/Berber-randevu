@@ -4,7 +4,7 @@ import {
   serviceDeleteBlockedMessage,
   type Service,
 } from "@berber/shared";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Alert, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ import { loadAccess, loadSalonGraph } from "@/src/data";
 import { countServiceAppointments, deleteService, insertService, loadServices, updateService } from "@/src/services";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
+import { BackLink } from "@/src/menu-sheet";
 import { ActionButton, FormScroll, ScreenTitle } from "@/src/ui";
 
 export default function ServicesScreen() {
@@ -204,6 +205,7 @@ export function ServicesPanel({
   onRemove: (service: Service) => Promise<void>;
 }) {
   const colors = useColors();
+  const router = useRouter();
   const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -213,9 +215,9 @@ export function ServicesPanel({
           <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.metal} colors={[colors.metal]} />
         }
       >
+        <BackLink onPress={() => router.replace("/panel/profil")} />
         <ScreenTitle title="Hizmetler" kicker="SALON" />
-        {role === "staff" ? <Text style={styles.muted}>Hizmetleri yalnızca salon sahibi yönetir.</Text> : null}
-        {role === "owner" ? <Text style={styles.muted}>Süre müsait saatleri belirler. Fiyat TL olarak yazılır.</Text> : null}
+        {role === "staff" ? <Text style={styles.muted}>Yalnızca salon sahibi</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {role === "owner" ? (
           <View style={styles.card}>

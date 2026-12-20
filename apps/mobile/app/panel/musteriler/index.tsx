@@ -5,6 +5,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAccess, loadSalonCustomers, loadSalonGraph, type SalonCustomer } from "@/src/data";
 import { useColors } from "@/src/theme-context";
+import { BackLink } from "@/src/menu-sheet";
 import { FormScroll, ScreenTitle } from "@/src/ui";
 
 const FILTERS = [
@@ -73,6 +74,7 @@ export default function CustomersScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }} edges={["top"]}>
       <FormScroll contentContainerStyle={{ padding: 20, gap: 10 }}>
+        <BackLink onPress={() => router.replace("/panel/profil")} />
         <ScreenTitle title="Müşteriler" kicker="SALON" />
         {role === "staff" ? <Text style={{ color: colors.muted }}>Müşteri listesini salon sahibi görür.</Text> : null}
         {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}

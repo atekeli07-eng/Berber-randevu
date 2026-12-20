@@ -53,7 +53,7 @@ export type AdminPayment = {
 export type AdminContentReport = {
   id: string;
   reporter_user_id: string;
-  target_type: "post" | "story" | "salon";
+  target_type: "post" | "story" | "salon" | "comment";
   target_id: string;
   salon_id: string | null;
   reason: string;

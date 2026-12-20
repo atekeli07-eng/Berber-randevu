@@ -45,7 +45,7 @@ export default function MyAppointments() {
       <FormScroll contentContainerStyle={{ padding: 20, gap: 12 }}>
         <Text style={{ color: colors.ink, fontSize: 34, fontFamily: headingFont }}>Randevularım</Text>
         {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
-        {rows.length === 0 ? <Text style={{ color: colors.muted }}>Kayıtlı randevunuz yok.</Text> : null}
+        {rows.length === 0 ? <Text style={{ color: colors.muted }}>Randevu yok</Text> : null}
         {rows.map((item) => {
           const upcoming = item.status === "booked" && new Date(item.startsAt).getTime() > Date.now();
           return (

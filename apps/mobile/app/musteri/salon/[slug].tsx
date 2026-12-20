@@ -102,7 +102,7 @@ export default function CustomerSalonProfile() {
               </Pressable>
             ))}
             <Text style={{ color: colors.ink, fontWeight: "700", marginTop: 8 }}>Gönderiler</Text>
-            {(data?.posts.length ?? 0) === 0 ? <Text style={{ color: colors.muted }}>Bu salon henüz gönderi paylaşmadı.</Text> : null}
+            {(data?.posts.length ?? 0) === 0 ? <Text style={{ color: colors.muted }}>Henüz paylaşım yok</Text> : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
               {(data?.posts ?? []).map((post) => {
                 const video = post.media_type === "video";

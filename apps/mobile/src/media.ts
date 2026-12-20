@@ -208,6 +208,12 @@ export async function pickShowcaseVideo(source: "gallery" | "camera"): Promise<I
   if (source === "camera") {
     const camera = await ImagePicker.requestCameraPermissionsAsync();
     if (!camera.granted) throw new Error("Kamera izni verilmedi.");
+    const requestMic = (ImagePicker as { requestMicrophonePermissionsAsync?: () => Promise<{ granted: boolean }> })
+      .requestMicrophonePermissionsAsync;
+    if (requestMic) {
+      const microphone = await requestMic();
+      if (!microphone.granted) throw new Error("Kısa video için mikrofon izni verilmedi.");
+    }
   } else {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) throw new Error("Video seçmek için galeri izni verilmedi.");

@@ -210,7 +210,6 @@ export default function StaffDetailScreen() {
         <ActionButton label="Kaydet" onPress={() => void saveProfile()} />
 
         <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700", marginTop: 8 }}>Haftalık saatler</Text>
-        <Text style={{ color: colors.muted }}>Öğle arası için ikinci aralığı açın. Aralıklar çakışmamalı.</Text>
         {WEEKDAYS.map((meta, index) => {
           const day = days[index];
           if (!day) return null;
@@ -255,7 +254,6 @@ export default function StaffDetailScreen() {
         ))}
 
         <Text style={{ color: colors.ink, fontSize: 22, fontWeight: "700", marginTop: 8 }}>Kapalı saat</Text>
-        <Text style={{ color: colors.muted }}>Örneğin öğle işi için 12:00–14:00. Müşteri bu aralığı göremez.</Text>
         {today ? <DayChips dates={upcomingDates(today, 30)} selected={blockDate} today={today} onSelect={setBlockDate} /> : null}
         <Text style={{ color: colors.muted }}>Başlangıç</Text>
         <MinuteChips minutes={HALF_HOUR_MINUTES} selected={blockStart} onSelect={setBlockStart} />

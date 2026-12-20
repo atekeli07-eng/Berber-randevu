@@ -314,9 +314,6 @@ function BlockForm({
 
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ color: colors.muted }}>
-        Başlangıç ve bitiş seçin. Aralık çalışma saatinin içinde kalır ve müşteri o saatleri göremez.
-      </Text>
       {error ? <Text style={{ color: colors.bad }}>{error}</Text> : null}
       {graph.staff.length > 1 ? (
         <>

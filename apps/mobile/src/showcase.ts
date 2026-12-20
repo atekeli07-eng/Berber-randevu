@@ -9,6 +9,7 @@ import {
   type SalonPost,
   type SalonStory,
   type Service,
+  type ShowcaseAuthorRole,
   type Staff,
 } from "@berber/shared";
 import { getSupabase } from "./supabase";
@@ -50,6 +51,24 @@ export type StoryItem = SalonStory & {
 export type StoryGroup = {
   salon: ShowcaseSalon;
   stories: StoryItem[];
+};
+
+export type PostComment = {
+  id: string;
+  post_id: string;
+  author_user_id: string;
+  author_role: ShowcaseAuthorRole;
+  author_display_name: string;
+  body: string;
+  created_at: string;
+};
+
+export type PostLiker = {
+  user_id: string;
+  display_name: string;
+  is_salon_owner: boolean;
+  salon_name: string | null;
+  liked_at: string;
 };
 
 export type BlockedSalon = {
@@ -266,6 +285,81 @@ export async function loadOwnerPosts(salonId: string): Promise<SalonPost[]> {
   return ((data ?? []) as Array<Record<string, unknown>>).map(mapPostRow);
 }
 
+export async function loadOwnerFeedPosts(salon: ShowcaseSalon): Promise<FeedPost[]> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  const uid = userData.user?.id ?? null;
+  const { data, error } = await supabase
+    .from("salon_posts")
+    .select(`*, staff:staff(id, name), service:services(id, name)`)
+    .eq("salon_id", salon.id)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(translateError(error));
+  const rows = (data ?? []) as Array<Record<string, unknown>>;
+  const ids = rows.map((row) => String(row.id));
+  let liked = new Set<string>();
+  if (uid && ids.length > 0) {
+    const { data: likeRows, error: likeError } = await supabase
+      .from("salon_post_likes")
+      .select("post_id")
+      .eq("user_id", uid)
+      .in("post_id", ids);
+    if (likeError) throw new Error(translateError(likeError));
+    liked = new Set((likeRows ?? []).map((row) => String((row as { post_id: string }).post_id)));
+  }
+  return rows.map((row) => {
+    const staff = one(row.staff as { name?: string } | { name?: string }[] | null);
+    const service = one(row.service as { name?: string } | { name?: string }[] | null);
+    return {
+      ...mapPostRow(row),
+      salon,
+      staffName: staff?.name ?? null,
+      serviceName: service?.name ?? null,
+      liked: liked.has(String(row.id)),
+    } satisfies FeedPost;
+  });
+}
+
+export async function loadMyCustomerFeedPosts(): Promise<FeedPost[]> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  const uid = userData.user?.id ?? null;
+  if (!uid) return [];
+  const { data, error } = await supabase
+    .from("salon_posts")
+    .select(`*, salon:salons(${SALON_FIELDS}), staff:staff(id, name), service:services(id, name)`)
+    .eq("author_user_id", uid)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(translateError(error));
+  const rows = (data ?? []) as Array<Record<string, unknown>>;
+  const ids = rows.map((row) => String(row.id));
+  let liked = new Set<string>();
+  if (ids.length > 0) {
+    const { data: likeRows, error: likeError } = await supabase
+      .from("salon_post_likes")
+      .select("post_id")
+      .eq("user_id", uid)
+      .in("post_id", ids);
+    if (likeError) throw new Error(translateError(likeError));
+    liked = new Set((likeRows ?? []).map((row) => String((row as { post_id: string }).post_id)));
+  }
+  return rows
+    .map((row) => {
+      const salon = asSalon(row.salon);
+      if (!salon) return null;
+      const staff = one(row.staff as { name?: string } | { name?: string }[] | null);
+      const service = one(row.service as { name?: string } | { name?: string }[] | null);
+      return {
+        ...mapPostRow(row),
+        salon,
+        staffName: staff?.name ?? null,
+        serviceName: service?.name ?? null,
+        liked: liked.has(String(row.id)),
+      } satisfies FeedPost;
+    })
+    .filter((row): row is FeedPost => Boolean(row));
+}
+
 export async function loadOwnerStories(salonId: string): Promise<SalonStory[]> {
   const { data, error } = await getSupabase()
     .from("salon_stories")
@@ -374,6 +468,69 @@ export async function deleteStory(story: Pick<SalonStory, "id" | "media_url">): 
   if (error) throw new Error(translateError(error));
 }
 
+export async function loadPostComments(postId: string): Promise<PostComment[]> {
+  const { data, error } = await getSupabase()
+    .from("salon_post_comments")
+    .select("id, post_id, author_user_id, author_role, author_display_name, body, created_at")
+    .eq("post_id", postId)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(translateError(error));
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id),
+    post_id: String(row.post_id),
+    author_user_id: String(row.author_user_id),
+    author_role: showcaseAuthorRole(row.author_role),
+    author_display_name: row.author_display_name ? String(row.author_display_name) : "Müşteri",
+    body: String(row.body ?? ""),
+    created_at: String(row.created_at),
+  }));
+}
+
+export async function addPostComment(postId: string, body: string): Promise<PostComment> {
+  const supabase = getSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Giriş yapın.");
+  const { data, error } = await supabase
+    .from("salon_post_comments")
+    .insert({
+      post_id: postId,
+      author_user_id: userData.user.id,
+      author_role: "customer",
+      author_display_name: "Müşteri",
+      body,
+    })
+    .select("id, post_id, author_user_id, author_role, author_display_name, body, created_at")
+    .single();
+  if (error) throw new Error(translateError(error));
+  const row = data as Record<string, unknown>;
+  return {
+    id: String(row.id),
+    post_id: String(row.post_id),
+    author_user_id: String(row.author_user_id),
+    author_role: showcaseAuthorRole(row.author_role),
+    author_display_name: row.author_display_name ? String(row.author_display_name) : "Müşteri",
+    body: String(row.body ?? ""),
+    created_at: String(row.created_at),
+  };
+}
+
+export async function deletePostComment(commentId: string): Promise<void> {
+  const { error } = await getSupabase().from("salon_post_comments").delete().eq("id", commentId);
+  if (error) throw new Error(translateError(error));
+}
+
+export async function listPostLikers(postId: string): Promise<PostLiker[]> {
+  const { data, error } = await getSupabase().rpc("list_post_likers", { p_post_id: postId });
+  if (error) throw new Error(translateError(error));
+  return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    user_id: String(row.user_id),
+    display_name: row.display_name ? String(row.display_name) : "Müşteri",
+    is_salon_owner: Boolean(row.is_salon_owner),
+    salon_name: row.salon_name ? String(row.salon_name) : null,
+    liked_at: String(row.liked_at),
+  }));
+}
+
 export async function loadCustomerShareIdentity(): Promise<{ userId: string; displayName: string }> {
   const supabase = getSupabase();
   const { data: userData } = await supabase.auth.getUser();
@@ -410,6 +567,7 @@ function mapPostRow(row: Record<string, unknown>): SalonPost {
     media_type: row.media_type === "video" ? "video" : "image",
     caption: row.caption ? String(row.caption) : null,
     likes_count: Number(row.likes_count ?? 0),
+    comments_count: Number(row.comments_count ?? 0),
     thumbnail_url: row.thumbnail_url ? String(row.thumbnail_url) : null,
     duration_seconds: row.duration_seconds == null ? null : Number(row.duration_seconds),
     created_at: String(row.created_at),
