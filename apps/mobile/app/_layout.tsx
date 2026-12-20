@@ -8,6 +8,7 @@ import * as SystemUI from "expo-system-ui";
 import { AuthProvider } from "@/src/auth";
 import { useHeadingFont } from "@/src/fonts";
 import { IntroOverlay } from "@/src/intro";
+import { PushBootstrap } from "@/src/push-bootstrap";
 import { LIGHT_BACKGROUND } from "@/src/theme";
 import { ThemeProvider, useColors } from "@/src/theme-context";
 
@@ -21,6 +22,7 @@ function ThemedNavigation() {
   }, []);
   return (
     <AuthProvider>
+      <PushBootstrap />
       <StatusBar style="dark" />
       <Stack
         screenOptions={{

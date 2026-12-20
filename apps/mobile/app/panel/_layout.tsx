@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { resolveSalonImage } from "@berber/shared";
 import { useAuth } from "@/src/auth";
 import { loadAccess } from "@/src/data";
+import { signOutAndClearPush } from "@/src/reminders";
 import { getSupabase } from "@/src/supabase";
 import { AppTabBar, type TabProfile } from "@/src/tab-bar";
 import type { Palette } from "@/src/theme";
@@ -64,7 +65,7 @@ export default function PanelLayout() {
           label="Çıkış yap"
           tone="ghost"
           onPress={() => {
-            void getSupabase().auth.signOut();
+            void signOutAndClearPush();
           }}
         />
       </View>

@@ -6,10 +6,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { loadCustomer } from "@/src/customer";
 import { headingFont } from "@/src/fonts";
 import { HamburgerButton, MenuSheet } from "@/src/menu-sheet";
+import { signOutAndClearPush } from "@/src/reminders";
 import { bookingHref, loadMyCustomerFeedPosts, loadSavedFeedPosts, type FeedPost } from "@/src/showcase";
 import { CommentsSheet, InitialAvatar, LikersSheet, SalonAvatar } from "@/src/showcase-ui";
 import { loadFollowedSalons, resolveAvatarUri, type FollowedSalon } from "@/src/social";
-import { getSupabase } from "@/src/supabase";
 import { useTabScrollPadding } from "@/src/tab-padding";
 import { useColors } from "@/src/theme-context";
 
@@ -215,7 +215,7 @@ export default function CustomerProfileScreen() {
             label: "Çıkış yap",
             danger: true,
             onPress: () => {
-              void getSupabase().auth.signOut().then(() => router.replace("/baslangic"));
+              void signOutAndClearPush().then(() => router.replace("/baslangic"));
             },
           },
         ]}

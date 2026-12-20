@@ -23,6 +23,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AgendaItem } from "@/lib/agenda";
 import { translateError } from "@/lib/errors";
+import { notifyAppointmentPush } from "@/lib/appointment-push";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { MonthCalendar } from "./month-calendar";
 import { Button, Card, Field, Notice, cx, inputClass } from "./ui";
@@ -90,6 +91,7 @@ export function AppointmentsBoard({
       setError(translateError(updateError));
       return;
     }
+    if (status === "cancelled") notifyAppointmentPush(supabase, id, "cancelled_by_salon");
     setItems(nextItems);
     setError(null);
     router.refresh();

@@ -13,6 +13,7 @@ import {
   type Staff,
   type WorkingHour,
 } from "@berber/shared";
+import { notifyAppointmentPush } from "./appointment-push";
 import { getSupabase } from "./supabase";
 
 export type ReferralSalon = {
@@ -209,6 +210,7 @@ export async function bookAsCustomer(input: {
   if (error) throw new Error(translateError(error));
   const row = data as BookAppointmentResult | null;
   if (!row?.id) throw new Error("Randevu kaydı okunamadı");
+  notifyAppointmentPush(row.id, "created");
   return row;
 }
 
@@ -269,12 +271,15 @@ export async function rescheduleMyAppointment(input: {
 export async function cancelMyAppointment(id: string): Promise<void> {
   const { error } = await getSupabase().rpc("cancel_my_appointment", { p_id: id });
   if (error) throw new Error(translateError(error));
+  notifyAppointmentPush(id, "cancelled_by_customer");
 }
 
 export async function deleteCustomerAccount(): Promise<void> {
   const supabase = getSupabase();
   const { error } = await supabase.rpc("delete_customer_account");
   if (error) throw new Error(translateError(error));
+  const { unregisterUserPush } = await import("./reminders");
+  await unregisterUserPush();
   await supabase.auth.signOut();
 }
 

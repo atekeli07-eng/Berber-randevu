@@ -14,6 +14,7 @@ export default async function ManageAppointmentPage({ params }: { params: Promis
   const { data, error } = await supabase.rpc("get_public_appointment", { p_token: token });
   if (error || !data) notFound();
   const row = data as {
+    id?: string;
     starts_at: string;
     ends_at: string;
     status: string;
@@ -38,7 +39,7 @@ export default async function ManageAppointmentPage({ params }: { params: Promis
         <Line label="Durum" value={row.status === "booked" ? "Rezerve" : row.status === "done" ? "Tamamlandı" : "İptal"} />
       </dl>
       <p className="mt-4 text-sm text-muted">{customerCancelHint(row.cancellation_cutoff_hours)}</p>
-      <CancelActions token={token} status={row.status} startsAt={row.starts_at} cutoffHours={row.cancellation_cutoff_hours} />
+      <CancelActions token={token} appointmentId={row.id ?? ""} status={row.status} startsAt={row.starts_at} cutoffHours={row.cancellation_cutoff_hours} />
     </main>
   );
 }

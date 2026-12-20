@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { deleteCustomerAccount, linkSalon, loadCustomer } from "@/src/customer";
 import { headingFont } from "@/src/fonts";
 import { loadBlockedSalons, unblockSalon, type BlockedSalon } from "@/src/showcase";
-import { getSupabase } from "@/src/supabase";
+import { signOutAndClearPush } from "@/src/reminders";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
 import { BackLink } from "@/src/menu-sheet";
@@ -105,7 +105,7 @@ export default function CustomerAccount() {
           tone="ghost"
           label="Çıkış yap"
           onPress={() => {
-            void getSupabase().auth.signOut().then(() => router.replace("/baslangic"));
+            void signOutAndClearPush().then(() => router.replace("/baslangic"));
           }}
         />
       </FormScroll>

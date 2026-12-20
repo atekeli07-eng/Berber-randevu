@@ -14,6 +14,7 @@ import { QrMark } from "@/src/qr-mark";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { loadAccess, loadSalonGraph } from "@/src/data";
 import { pickAndUploadSalonImage } from "@/src/media";
+import { signOutAndClearPush, unregisterUserPush } from "@/src/reminders";
 import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
@@ -124,7 +125,7 @@ export default function SettingsScreen() {
   }
 
   async function signOut() {
-    await getSupabase().auth.signOut();
+    await signOutAndClearPush();
     router.replace("/giris");
   }
 
@@ -155,6 +156,7 @@ export default function SettingsScreen() {
       const supabase = getSupabase();
       const { error: rpcError } = await supabase.rpc("delete_owner_account");
       if (rpcError) throw new Error(translateError(rpcError));
+      await unregisterUserPush();
       await supabase.auth.signOut();
       router.replace("/giris");
     } catch (caught) {

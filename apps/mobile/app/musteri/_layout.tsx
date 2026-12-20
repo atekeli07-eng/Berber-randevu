@@ -4,7 +4,6 @@ import { View } from "react-native";
 import { useAuth } from "@/src/auth";
 import { loadCustomer } from "@/src/customer";
 import { resolveAvatarUri } from "@/src/social";
-import { registerCustomerPush } from "@/src/reminders";
 import { AppTabBar, type TabProfile } from "@/src/tab-bar";
 import { useColors } from "@/src/theme-context";
 
@@ -15,9 +14,6 @@ export default function CustomerLayout() {
   const colors = useColors();
   const [profile, setProfile] = useState<TabProfile>({ initial: "M" });
   const bare = path.endsWith("/kayit") || path.endsWith("/giris");
-  useEffect(() => {
-    if (session && !bare) void registerCustomerPush();
-  }, [session, bare]);
   useEffect(() => {
     if (!session || bare) return;
     void loadCustomer()
