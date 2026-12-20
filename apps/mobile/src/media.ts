@@ -3,11 +3,19 @@ import {
   SALON_LOGO_MAX_EDGE,
   SALON_MEDIA_BUCKET,
   SALON_POST_MAX_EDGE,
+  SALON_REEL_MAX_SECONDS,
   SALON_STORY_MAX_EDGE,
   isAllowedSalonImageType,
+  isAllowedSalonVideoType,
+  reelDurationFromMillis,
+  reelDurationInvalid,
+  reelVideoTooLarge,
   salonImageTooLarge,
   salonMediaObjectPath,
+  salonReelObjectPath,
+  salonReelThumbnailPath,
   salonShowcaseObjectPath,
+  salonVideoExtension,
   showcaseImageTooLarge,
   type ShowcaseMediaKind,
 } from "@berber/shared";
@@ -143,4 +151,184 @@ function newObjectId(): string {
 export async function removeShowcasePhoto(path: string | null | undefined): Promise<void> {
   if (!path || path.startsWith("/") || path.startsWith("http")) return;
   await getSupabase().storage.from(SALON_MEDIA_BUCKET).remove([path]);
+}
+
+export async function removeShowcaseMedia(paths: Array<string | null | undefined>): Promise<void> {
+  const clean = paths.filter((path): path is string => Boolean(path) && !path!.startsWith("/") && !path!.startsWith("http"));
+  if (clean.length === 0) return;
+  await getSupabase().storage.from(SALON_MEDIA_BUCKET).remove(clean);
+}
+
+export function askShowcaseVideoSource(): Promise<"gallery" | "camera" | null> {
+  return new Promise((resolve) => {
+    Alert.alert("Kısa video", "Galeriden seçin veya çekin. En fazla 60 saniye.", [
+      { text: "Vazgeç", style: "cancel", onPress: () => resolve(null) },
+      { text: "Galeri", onPress: () => resolve("gallery") },
+      { text: "Kamera", onPress: () => resolve("camera") },
+    ]);
+  });
+}
+
+export async function pickShowcaseVideo(source: "gallery" | "camera"): Promise<ImagePicker.ImagePickerAsset> {
+  if (source === "camera") {
+    const camera = await ImagePicker.requestCameraPermissionsAsync();
+    if (!camera.granted) throw new Error("Kamera izni verilmedi.");
+  } else {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) throw new Error("Video seçmek için galeri izni verilmedi.");
+  }
+  const picked =
+    source === "camera"
+      ? await ImagePicker.launchCameraAsync({
+          mediaTypes: ["videos"],
+          videoMaxDuration: SALON_REEL_MAX_SECONDS,
+          quality: 1,
+        })
+      : await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ["videos"],
+          videoMaxDuration: SALON_REEL_MAX_SECONDS,
+          quality: 1,
+        });
+  if (picked.canceled) throw new Error("Seçim iptal edildi.");
+  const asset = picked.assets[0];
+  if (!asset) throw new Error("Video seçilemedi.");
+  if (asset.mimeType && !isAllowedSalonVideoType(asset.mimeType) && !looksLikeSalonVideo(asset)) {
+    throw new Error("Yalnızca MP4 veya MOV video seçin.");
+  }
+  if (!asset.mimeType && !looksLikeSalonVideo(asset)) {
+    throw new Error("Yalnızca MP4 veya MOV video seçin.");
+  }
+  const durationSeconds = reelDurationFromMillis(asset.duration ?? null);
+  const durationError = reelDurationInvalid(durationSeconds);
+  if (durationError) throw new Error(durationError);
+  if (asset.fileSize) {
+    const tooBig = reelVideoTooLarge(asset.fileSize);
+    if (tooBig) throw new Error(tooBig);
+  }
+  return asset;
+}
+
+function looksLikeSalonVideo(asset: ImagePicker.ImagePickerAsset): boolean {
+  const uri = asset.uri.toLowerCase();
+  const name = (asset.fileName ?? "").toLowerCase();
+  return uri.endsWith(".mp4") || uri.endsWith(".mov") || name.endsWith(".mp4") || name.endsWith(".mov");
+}
+
+export async function createReelThumbnail(videoUri: string): Promise<string | null> {
+  try {
+    const thumbnails = await import("expo-video-thumbnails");
+    const result = await thumbnails.getThumbnailAsync(videoUri, { time: 400, quality: 0.72 });
+    return result.uri;
+  } catch {
+    return null;
+  }
+}
+
+export type ReelUploadResult = {
+  mediaPath: string;
+  thumbnailPath: string | null;
+  durationSeconds: number;
+};
+
+export async function uploadShowcaseReel(
+  salonId: string,
+  asset: ImagePicker.ImagePickerAsset,
+  onProgress?: (ratio: number, label: string) => void,
+): Promise<ReelUploadResult> {
+  const durationSeconds = reelDurationFromMillis(asset.duration ?? null);
+  const durationError = reelDurationInvalid(durationSeconds);
+  if (durationError || durationSeconds == null) throw new Error(durationError ?? "Video süresi okunamadı.");
+
+  onProgress?.(0.04, "Video hazırlanıyor");
+  const videoBody = await readUriBytes(asset.uri);
+  const tooBig = reelVideoTooLarge(videoBody.byteLength);
+  if (tooBig) throw new Error(tooBig);
+
+  const objectId = newObjectId();
+  const extension = salonVideoExtension(asset.mimeType, asset.fileName ?? asset.uri);
+  const mediaPath = salonReelObjectPath(salonId, objectId, extension);
+  const contentType = extension === "mov" ? "video/quicktime" : "video/mp4";
+
+  onProgress?.(0.08, "Video yükleniyor");
+  await uploadStorageObject(mediaPath, videoBody, contentType, (ratio) => {
+    onProgress?.(0.08 + ratio * 0.72, "Video yükleniyor");
+  });
+
+  let thumbnailPath: string | null = null;
+  onProgress?.(0.84, "Kapak hazırlanıyor");
+  const thumbUri = await createReelThumbnail(asset.uri);
+  if (thumbUri) {
+    try {
+      const manipulated = await ImageManipulator.manipulateAsync(thumbUri, [{ resize: { width: 1080 } }], {
+        compress: 0.78,
+        format: ImageManipulator.SaveFormat.JPEG,
+      });
+      const thumbBody = await readUriBytes(manipulated.uri);
+      thumbnailPath = salonReelThumbnailPath(salonId, objectId, "jpg");
+      onProgress?.(0.9, "Kapak yükleniyor");
+      await uploadStorageObject(thumbnailPath, thumbBody, "image/jpeg", (ratio) => {
+        onProgress?.(0.9 + ratio * 0.08, "Kapak yükleniyor");
+      });
+    } catch {
+      thumbnailPath = null;
+    }
+  }
+
+  onProgress?.(1, "Yayınlanıyor");
+  return { mediaPath, thumbnailPath, durationSeconds };
+}
+
+async function readUriBytes(uri: string): Promise<ArrayBuffer> {
+  const response = await fetch(uri);
+  if (!response.ok) throw new Error("Dosya okunamadı.");
+  return response.arrayBuffer();
+}
+
+async function uploadStorageObject(
+  path: string,
+  body: ArrayBuffer,
+  contentType: string,
+  onProgress?: (ratio: number) => void,
+): Promise<void> {
+  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !anonKey) throw new Error("Supabase ayarları eksik. apps/mobile/.env dosyasını doldurun.");
+  const { data } = await getSupabase().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Giriş yapın.");
+
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/${SALON_MEDIA_BUCKET}/${path}`);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("apikey", anonKey);
+    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.setRequestHeader("cache-control", "3600");
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress?.(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(1);
+        resolve();
+        return;
+      }
+      reject(new Error(storageUploadMessage(xhr.responseText, xhr.status)));
+    };
+    xhr.onerror = () => reject(new Error("Video yüklenemedi. Bağlantıyı kontrol edin."));
+    xhr.send(body);
+  });
+}
+
+function storageUploadMessage(raw: string, status: number): string {
+  try {
+    const parsed = JSON.parse(raw) as { message?: string; error?: string };
+    const message = parsed.message || parsed.error;
+    if (message) return message;
+  } catch {
+    // yanıt JSON değilse genel ileti kullanılır
+  }
+  if (status === 413) return "Video 35 MB'dan küçük olmalı.";
+  return "Video yüklenemedi.";
 }

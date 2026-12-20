@@ -1,4 +1,4 @@
-import { resolveShowcaseMedia } from "@berber/shared";
+import { isShowcaseVideoPath, resolveShowcaseMedia } from "@berber/shared";
 import { ResolveReport } from "@/components/admin-controls";
 import { Card } from "@/components/ui";
 import { formatWhen, requireAdmin, type AdminContentReport } from "@/lib/admin";
@@ -36,6 +36,29 @@ export default async function AdminModerationPage() {
   );
 }
 
+function ReportMedia({ row, media }: { row: AdminContentReport; media: string | null }) {
+  const poster = resolveShowcaseMedia(process.env.NEXT_PUBLIC_SUPABASE_URL, row.thumbnail_url);
+  const video = row.media_type === "video" || isShowcaseVideoPath(row.media_url);
+  if (!media) {
+    return <p className="text-sm text-muted">Görsel yok veya içerik silinmiş.</p>;
+  }
+  if (video) {
+    return (
+      <video
+        className="mt-2 max-h-64 w-full rounded-2xl bg-black"
+        controls
+        playsInline
+        preload="metadata"
+        poster={poster ?? undefined}
+        src={media}
+      >
+        Tarayıcınız video oynatmayı desteklemiyor.
+      </video>
+    );
+  }
+  return <img src={media} alt="" className="mt-2 max-h-64 w-full rounded-2xl object-cover" />;
+}
+
 function ReportList({
   title,
   rows,
@@ -66,11 +89,7 @@ function ReportList({
             <p className="text-sm">{row.reason}</p>
             {row.details ? <p className="text-sm text-muted">{row.details}</p> : null}
             {row.target_caption ? <p className="text-sm">{row.target_caption}</p> : null}
-            {media ? (
-              <img src={media} alt="" className="mt-2 max-h-64 w-full rounded-2xl object-cover" />
-            ) : (
-              <p className="text-sm text-muted">Görsel yok veya içerik silinmiş.</p>
-            )}
+            <ReportMedia row={row} media={media} />
             {actionable && row.status === "open" ? <ResolveReport reportId={row.id} /> : null}
             {row.resolved_at ? <p className="text-xs text-muted">Kapanış {formatWhen(row.resolved_at)}</p> : null}
           </Card>
