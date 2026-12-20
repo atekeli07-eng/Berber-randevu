@@ -5,6 +5,7 @@ import { BookingWizard } from "@/components/booking-wizard";
 import { issueBookingTicket } from "@/lib/issue-ticket";
 import type { PublicCatalog } from "@/lib/catalog";
 import type { BookingAccount } from "@/lib/customer-session";
+import { notifyAppointmentPush } from "@/lib/appointment-push";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 export function PublicBooking({
@@ -58,6 +59,7 @@ export function PublicBooking({
         if (error) throw new Error(error.message);
         const row = data as BookAppointmentResult | null;
         if (!row?.id) throw new Error("Randevu kaydı okunamadı");
+        notifyAppointmentPush(supabase, row.id, "created");
         return row;
       }}
     />

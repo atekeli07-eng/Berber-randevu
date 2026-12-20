@@ -3,6 +3,7 @@
 import { translateError } from "@berber/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { notifyAppointmentPush } from "@/lib/appointment-push";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 export function CancelMine({ id }: { id: string }) {
@@ -13,12 +14,14 @@ export function CancelMine({ id }: { id: string }) {
   async function cancel() {
     setPending(true);
     setError(null);
-    const { error: rpcError } = await createBrowserSupabase().rpc("cancel_my_appointment", { p_id: id });
+    const supabase = createBrowserSupabase();
+    const { error: rpcError } = await supabase.rpc("cancel_my_appointment", { p_id: id });
     if (rpcError) {
       setError(translateError(rpcError));
       setPending(false);
       return;
     }
+    notifyAppointmentPush(supabase, id, "cancelled_by_customer");
     router.refresh();
   }
 

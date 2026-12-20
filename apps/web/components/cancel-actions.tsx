@@ -3,17 +3,20 @@
 import { canCustomerCancel } from "@berber/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { notifyAppointmentPush } from "@/lib/appointment-push";
 import { translateError } from "@/lib/errors";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { Button, Notice } from "./ui";
 
 export function CancelActions({
   token,
+  appointmentId,
   status,
   startsAt,
   cutoffHours,
 }: {
   token: string;
+  appointmentId: string;
   status: string;
   startsAt: string;
   cutoffHours: number;
@@ -26,12 +29,14 @@ export function CancelActions({
   async function cancel() {
     setPending(true);
     setError(null);
-    const { error: rpcError } = await createBrowserSupabase().rpc("cancel_public_appointment", { p_token: token });
+    const supabase = createBrowserSupabase();
+    const { error: rpcError } = await supabase.rpc("cancel_public_appointment", { p_token: token });
     setPending(false);
     if (rpcError) {
       setError(translateError(rpcError));
       return;
     }
+    if (appointmentId) notifyAppointmentPush(supabase, appointmentId, "cancelled_by_customer");
     router.refresh();
   }
 

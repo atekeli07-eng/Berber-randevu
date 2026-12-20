@@ -8,7 +8,7 @@ import { headingFont } from "@/src/fonts";
 import { HamburgerButton, MenuSheet } from "@/src/menu-sheet";
 import { loadMyCustomerFeedPosts, type FeedPost } from "@/src/showcase";
 import { CommentsSheet, LikersSheet } from "@/src/showcase-ui";
-import { getSupabase } from "@/src/supabase";
+import { signOutAndClearPush } from "@/src/reminders";
 import { useTabScrollPadding } from "@/src/tab-padding";
 import { useColors } from "@/src/theme-context";
 
@@ -104,7 +104,7 @@ export default function CustomerProfileScreen() {
             label: "Çıkış yap",
             danger: true,
             onPress: () => {
-              void getSupabase().auth.signOut().then(() => router.replace("/baslangic"));
+              void signOutAndClearPush().then(() => router.replace("/baslangic"));
             },
           },
         ]}

@@ -10,6 +10,7 @@ import {
   type StaffBlockedHour,
   type WorkingHour,
 } from "@berber/shared";
+import { notifyAppointmentPush } from "./appointment-push";
 import { getSupabase } from "./supabase";
 
 export type MobileAppointment = {
@@ -175,6 +176,7 @@ export async function setAppointmentStatus(id: string, status: "done" | "cancell
   const supabase = getSupabase();
   const { error } = await supabase.from("appointments").update({ status }).eq("id", id);
   if (error) throw new Error(translateError(error));
+  if (status === "cancelled") notifyAppointmentPush(id, "cancelled_by_salon");
 }
 
 export type SalonCustomerVisit = {

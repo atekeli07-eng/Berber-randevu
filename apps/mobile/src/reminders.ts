@@ -1,29 +1,77 @@
 import { Platform } from "react-native";
 import { getSupabase } from "./supabase";
 
-/** İzin veren girişli müşterinin Expo push anahtarını kaydeder. Konukta çağrılmaz. */
-export async function registerCustomerPush(): Promise<void> {
+function pushPlatform(): "ios" | "android" | "unknown" {
+  if (Platform.OS === "ios") return "ios";
+  if (Platform.OS === "android") return "android";
+  return "unknown";
+}
+
+async function currentExpoToken(): Promise<string | null> {
+  const Device = await import("expo-device");
+  if (!Device.isDevice) return null;
+  const Notifications = await import("expo-notifications");
+  const current = await Notifications.getPermissionsAsync();
+  let status = current.status;
+  if (status !== "granted") {
+    status = (await Notifications.requestPermissionsAsync()).status;
+  }
+  if (status !== "granted") return null;
+  const token = await Notifications.getExpoPushTokenAsync();
+  return token.data || null;
+}
+
+/** Girişli salon sahibi, personel ve müşterinin Expo anahtarını kaydeder. Konukta çağrılmaz. */
+export async function registerUserPush(): Promise<void> {
   try {
-    const Device = await import("expo-device");
-    if (!Device.isDevice) return;
-    const Notifications = await import("expo-notifications");
-    const current = await Notifications.getPermissionsAsync();
-    let status = current.status;
-    if (status !== "granted") {
-      status = (await Notifications.requestPermissionsAsync()).status;
-    }
-    if (status !== "granted") return;
-    const token = await Notifications.getExpoPushTokenAsync();
+    const token = await currentExpoToken();
     const supabase = getSupabase();
     const { data } = await supabase.auth.getUser();
-    if (!data.user || !token.data) return;
+    if (!data.user || !token) return;
+    await supabase.from("user_push_tokens").upsert(
+      {
+        user_id: data.user.id,
+        expo_push_token: token,
+        platform: pushPlatform(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,expo_push_token" },
+    );
+    const { data: customer } = await supabase.from("customers").select("id").eq("id", data.user.id).maybeSingle();
+    if (!customer) return;
     await supabase.from("customer_push_tokens").upsert(
-      { customer_id: data.user.id, expo_push_token: token.data },
+      { customer_id: data.user.id, expo_push_token: token },
       { onConflict: "expo_push_token" },
     );
   } catch {
     // Simülatörde veya izin kapalıyken randevu akışı sürer.
   }
+}
+
+/** Eski müşteri kaydı. Yeni oturumlar registerUserPush kullanır. */
+export async function registerCustomerPush(): Promise<void> {
+  await registerUserPush();
+}
+
+/** Çıkışta bu cihazın anahtarını kullanıcı tablosundan siler. */
+export async function unregisterUserPush(): Promise<void> {
+  try {
+    const Device = await import("expo-device");
+    if (!Device.isDevice) return;
+    const Notifications = await import("expo-notifications");
+    const token = await Notifications.getExpoPushTokenAsync();
+    const supabase = getSupabase();
+    const { data } = await supabase.auth.getUser();
+    if (!data.user || !token.data) return;
+    await supabase.from("user_push_tokens").delete().eq("user_id", data.user.id).eq("expo_push_token", token.data);
+  } catch {
+    // Anahtar yoksa çıkış yine sürer.
+  }
+}
+
+export async function signOutAndClearPush(): Promise<void> {
+  await unregisterUserPush();
+  await getSupabase().auth.signOut();
 }
 
 export type CalendarSaveResult = "added" | "denied" | "unavailable";
