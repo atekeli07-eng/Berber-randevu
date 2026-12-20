@@ -24,6 +24,8 @@ export const SALON_IMAGE_INPUT_MAX_BYTES = 8 * 1024 * 1024;
 /** Storage’a yazılan dosyanın üst sınırı. Kova limiti ile aynıdır. */
 export const SALON_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 export const SALON_LOGO_MAX_EDGE = 512;
+export const CUSTOMER_AVATAR_MAX_EDGE = 512;
+export const CUSTOMER_AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const SALON_COVER_MAX_EDGE = 1600;
 export const SALON_MEDIA_BUCKET = "salon-media";
 

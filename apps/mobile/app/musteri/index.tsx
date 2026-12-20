@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/src/auth";
 import { linkSalon, loadCustomer } from "@/src/customer";
 import { DiscoverFeed, type DiscoverIdentity } from "@/src/discover-feed";
+import { resolveAvatarUri } from "@/src/social";
 import { ShowcaseComposer } from "@/src/showcase-composer";
 import {
   loadActiveStories,
@@ -52,7 +53,12 @@ export default function CustomerDiscover() {
       setStories(nextStories);
       setSalons(nextSalons);
       const name = profile?.name?.trim() || "Müşteri";
-      setIdentity({ userId: session?.user.id ?? null, name, initial: name.slice(0, 1) });
+      setIdentity({
+        userId: session?.user.id ?? null,
+        name,
+        initial: name.slice(0, 1),
+        avatarUri: resolveAvatarUri(profile?.avatar_url),
+      });
       setError(null);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Akış okunamadı.");

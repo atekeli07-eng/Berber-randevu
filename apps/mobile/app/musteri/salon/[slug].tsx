@@ -6,7 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { resolveShowcaseMedia } from "@berber/shared";
 import { bookingHref, loadSalonShowcase } from "@/src/showcase";
-import { FeedPostCard, ReelPoster, SalonAvatar, StoryViewer, confirmBlock } from "@/src/showcase-ui";
+import { isFollowingSalon } from "@/src/social";
+import { FeedPostCard, FollowButton, FollowerCount, ReelPoster, SalonAvatar, StoryViewer, confirmBlock } from "@/src/showcase-ui";
 import { headingFont } from "@/src/fonts";
 import { useColors } from "@/src/theme-context";
 import { ActionButton } from "@/src/ui";
@@ -18,6 +19,7 @@ export default function CustomerSalonProfile() {
   const [data, setData] = useState<Awaited<ReturnType<typeof loadSalonShowcase>>>(null);
   const [error, setError] = useState<string | null>(null);
   const [storyOpen, setStoryOpen] = useState(false);
+  const [following, setFollowing] = useState(false);
 
   const load = useCallback(async () => {
     if (!slug) return;
@@ -25,6 +27,7 @@ export default function CustomerSalonProfile() {
       const next = await loadSalonShowcase(slug);
       setData(next);
       setError(next ? null : "Salon bulunamadı.");
+      if (next) setFollowing(await isFollowingSalon(next.salon.id).catch(() => false));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Salon okunamadı.");
     }
@@ -70,8 +73,27 @@ export default function CustomerSalonProfile() {
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.ink, fontSize: 30, fontFamily: headingFont }}>{salon.name}</Text>
                 <Text style={{ color: colors.muted }}>{salonPlaceLine(salon) || "Konum yok"}</Text>
+                <FollowerCount count={salon.followers_count} muted />
               </View>
             </Pressable>
+            <FollowButton
+              salonId={salon.id}
+              following={following}
+              onChange={(next) => {
+                setFollowing(next);
+                setData((current) =>
+                  current
+                    ? {
+                        ...current,
+                        salon: {
+                          ...current.salon,
+                          followers_count: Math.max(0, (current.salon.followers_count ?? 0) + (next ? 1 : -1)),
+                        },
+                      }
+                    : current,
+                );
+              }}
+            />
             {salon.description ? <Text style={{ color: colors.ink, lineHeight: 20 }}>{salon.description}</Text> : null}
             {canBook ? (
               <ActionButton label="Randevu al" onPress={() => router.push(bookingHref({ slug: salon.slug }))} />
@@ -142,6 +164,8 @@ export default function CustomerSalonProfile() {
             onDeleted={(postId) =>
               setData((current) => (current ? { ...current, posts: current.posts.filter((item) => item.id !== postId) } : current))
             }
+            following={following}
+            onFollowChange={(_salonId, next) => setFollowing(next)}
           />
         ))}
       </ScrollView>

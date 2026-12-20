@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { formatReelDuration, resolveShowcaseMedia } from "@berber/shared";
 import { useEvent } from "expo";
 import { useRouter } from "expo-router";
@@ -16,9 +17,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "./auth";
 import { removeShowcaseMedia } from "./media";
 import { bookingHref, deletePost, togglePostLike, type FeedPost } from "./showcase";
+import { loadFollowedSalonIds, togglePostSave } from "./social";
 import {
   AuthorPill,
   CommentsSheet,
+  FollowButton,
+  InitialAvatar,
   LikersSheet,
   ReportModal,
   SafetyMenu,
@@ -61,7 +65,15 @@ export function ReelViewer({
   );
   const [activeIndex, setActiveIndex] = useState(startIndex === -1 ? 0 : startIndex);
   const [muted, setMuted] = useState(false);
+  const [followed, setFollowed] = useState<Set<string>>(new Set());
   const listRef = useRef<FlatList<FeedPost>>(null);
+
+  useEffect(() => {
+    if (audience !== "customer") return;
+    void loadFollowedSalonIds()
+      .then(setFollowed)
+      .catch(() => setFollowed(new Set()));
+  }, [audience, reels.length]);
 
   const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: Array<{ index?: number | null; isViewable?: boolean }> }) => {
     const first = viewableItems.find((item) => item.isViewable);
@@ -107,6 +119,15 @@ export function ReelViewer({
             onDeleted={onDeleted}
             audience={audience}
             salonOwnerSalonId={salonOwnerSalonId}
+            following={followed.has(item.salon_id)}
+            onFollowChange={(salonId, next) => {
+              setFollowed((current) => {
+                const copy = new Set(current);
+                if (next) copy.add(salonId);
+                else copy.delete(salonId);
+                return copy;
+              });
+            }}
           />
         )}
       />
@@ -129,6 +150,8 @@ function ReelPage({
   audience = "customer",
   salonOwnerSalonId,
   embedded = false,
+  following = false,
+  onFollowChange,
 }: {
   post: FeedPost;
   active: boolean;
@@ -144,6 +167,8 @@ function ReelPage({
   audience?: ShowcaseAudience;
   salonOwnerSalonId?: string | null;
   embedded?: boolean;
+  following?: boolean;
+  onFollowChange?: (salonId: string, next: boolean) => void;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -170,6 +195,15 @@ function ReelPage({
       });
     } catch (caught) {
       Alert.alert("Beğeni", caught instanceof Error ? caught.message : "Beğeni kaydedilemedi.");
+    }
+  }
+
+  async function save() {
+    try {
+      await togglePostSave(post.id, post.saved);
+      onChanged?.({ ...post, saved: !post.saved });
+    } catch (caught) {
+      Alert.alert("Kaydet", caught instanceof Error ? caught.message : "Kayıt güncellenemedi.");
     }
   }
 
@@ -207,6 +241,9 @@ function ReelPage({
           <Text style={{ color: "#FFFFFF", fontSize: 20 }}>💬</Text>
           <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{post.comments_count}</Text>
         </Pressable>
+        <Pressable onPress={() => void save()} style={{ alignItems: "center", gap: 4 }} accessibilityRole="button" accessibilityLabel={post.saved ? "Kaydı kaldır" : "Kaydet"}>
+          <Ionicons name={post.saved ? "bookmark" : "bookmark-outline"} size={26} color="#FFFFFF" />
+        </Pressable>
         <Pressable onPress={onToggleMute} style={{ backgroundColor: "rgba(28,25,22,0.55)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 8 }}>
           <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>{muted ? "Sesi aç" : "Sesi kapat"}</Text>
         </Pressable>
@@ -231,7 +268,11 @@ function ReelPage({
           }}
           style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
         >
-          <SalonAvatar salon={post.salon} size={36} />
+          {customerShare ? (
+            <InitialAvatar initial={displayName} size={36} uri={post.authorAvatarUrl} />
+          ) : (
+            <SalonAvatar salon={post.salon} size={36} />
+          )}
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
               <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{displayName}</Text>
@@ -241,6 +282,14 @@ function ReelPage({
               {[post.salon.name, post.staffName].filter(Boolean).join(" · ")}
             </Text>
           </View>
+          {!salonView && salonOwnerSalonId !== post.salon_id ? (
+            <FollowButton
+              salonId={post.salon_id}
+              following={following}
+              light
+              onChange={(next) => onFollowChange?.(post.salon_id, next)}
+            />
+          ) : null}
         </Pressable>
         {post.caption ? <Text style={{ color: "#FFFFFF", lineHeight: 20 }}>{post.caption}</Text> : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>

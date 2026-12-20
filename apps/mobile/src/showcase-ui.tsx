@@ -3,6 +3,7 @@ import {
   CONTENT_REPORT_REASONS,
   formatRelativeTimeTr,
   parsePostComment,
+  formatFollowerCountTr,
   resolveSalonImage,
   resolveShowcaseMedia,
   type ContentReportReason,
@@ -28,6 +29,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "./auth";
 import { removeShowcaseMedia } from "./media";
+import { followSalon, resolveAvatarUri, togglePostSave, unfollowSalon } from "./social";
 import {
   addPostComment,
   blockSalon,
@@ -107,6 +109,7 @@ export function StoryStrip({
     name: string;
     salon?: Pick<ShowcaseSalon, "name" | "logo_path" | "updated_at"> | null;
     initial: string;
+    avatarUri?: string | null;
     hasStory: boolean;
     onPress: () => void;
   };
@@ -120,7 +123,7 @@ export function StoryStrip({
             {own.salon ? (
               <SalonAvatar salon={own.salon} size={62} ring={own.hasStory} />
             ) : (
-              <InitialAvatar initial={own.initial} size={62} ring={own.hasStory} />
+              <InitialAvatar initial={own.initial} size={62} ring={own.hasStory} uri={own.avatarUri} />
             )}
             <View
               style={{
@@ -147,7 +150,16 @@ export function StoryStrip({
       ) : null}
       {groups.map((group) => (
         <Pressable key={group.salon.id} onPress={() => onOpen(group)} style={{ width: 72, alignItems: "center", gap: 6 }}>
-          <SalonAvatar salon={group.salon} size={62} ring />
+          {group.stories[0]?.author_role === "customer" ? (
+            <InitialAvatar
+              initial={group.stories[0]?.author_display_name || "M"}
+              size={62}
+              ring
+              uri={group.stories[0]?.authorAvatarUrl}
+            />
+          ) : (
+            <SalonAvatar salon={group.salon} size={62} ring />
+          )}
           <Text numberOfLines={1} style={{ color: colors.ink, fontSize: 12, fontWeight: "600", width: 72, textAlign: "center" }}>
             {group.stories[0]?.author_role === "customer" ? group.stories[0]?.author_display_name || group.salon.name : group.salon.name}
           </Text>
@@ -157,8 +169,19 @@ export function StoryStrip({
   );
 }
 
-export function InitialAvatar({ initial, size = 44, ring = false }: { initial: string; size?: number; ring?: boolean }) {
+export function InitialAvatar({
+  initial,
+  size = 44,
+  ring = false,
+  uri,
+}: {
+  initial: string;
+  size?: number;
+  ring?: boolean;
+  uri?: string | null;
+}) {
   const colors = useColors();
+  const photo = resolveAvatarUri(uri);
   return (
     <View
       style={{
@@ -171,22 +194,79 @@ export function InitialAvatar({ initial, size = 44, ring = false }: { initial: s
         justifyContent: "center",
       }}
     >
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: colors.card,
-          borderWidth: 1,
-          borderColor: colors.line,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Text style={{ color: colors.ink, fontWeight: "700" }}>{initial.slice(0, 1).toLocaleUpperCase("tr")}</Text>
-      </View>
+      {photo ? (
+        <Image source={{ uri: photo }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.line }} />
+      ) : (
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.line,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>{initial.slice(0, 1).toLocaleUpperCase("tr")}</Text>
+        </View>
+      )}
     </View>
   );
+}
+
+export function FollowButton({
+  salonId,
+  following,
+  onChange,
+  light = false,
+}: {
+  salonId: string;
+  following: boolean;
+  onChange?: (next: boolean) => void;
+  light?: boolean;
+}) {
+  const [pending, setPending] = useState(false);
+  async function toggle() {
+    if (pending) return;
+    setPending(true);
+    try {
+      if (following) await unfollowSalon(salonId);
+      else await followSalon(salonId);
+      onChange?.(!following);
+    } catch (caught) {
+      Alert.alert("Takip", caught instanceof Error ? caught.message : "Takip kaydedilemedi.");
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <Pressable
+      onPress={() => void toggle()}
+      disabled={pending}
+      accessibilityRole="button"
+      accessibilityLabel={following ? "Takiptesin" : "Takip et"}
+      style={{
+        borderRadius: 999,
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        backgroundColor: following ? (light ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.06)") : light ? "#FFFFFF" : "#111111",
+        borderWidth: following ? 1 : 0,
+        borderColor: light ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.08)",
+        opacity: pending ? 0.6 : 1,
+      }}
+    >
+      <Text style={{ color: following ? (light ? "#FFFFFF" : "#111111") : light ? "#111111" : "#FFFFFF", fontWeight: "700", fontSize: 12 }}>
+        {following ? "Takiptesin" : "Takip et"}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function FollowerCount({ count, muted = false }: { count?: number | null; muted?: boolean }) {
+  const colors = useColors();
+  return <Text style={{ color: muted ? colors.muted : colors.ink, fontWeight: "600" }}>{formatFollowerCountTr(count ?? 0)}</Text>;
 }
 
 export type ShowcaseAudience = "customer" | "salon";
@@ -200,6 +280,8 @@ export function FeedPostCard({
   audience = "customer",
   salonOwnerSalonId,
   onOpenReel,
+  following = false,
+  onFollowChange,
 }: {
   post: FeedPost;
   onChanged?: (next: FeedPost) => void;
@@ -209,6 +291,8 @@ export function FeedPostCard({
   audience?: ShowcaseAudience;
   salonOwnerSalonId?: string | null;
   onOpenReel?: (post: FeedPost) => void;
+  following?: boolean;
+  onFollowChange?: (salonId: string, next: boolean) => void;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -225,6 +309,7 @@ export function FeedPostCard({
   const displayName = customerShare ? post.author_display_name || "Müşteri" : post.salon.name;
   const mine = Boolean(session?.user.id && session.user.id === post.author_user_id);
   const salonView = audience === "salon";
+  const canFollow = !salonView && salonOwnerSalonId !== post.salon_id;
 
   function openSalon() {
     if (salonView) return;
@@ -252,12 +337,21 @@ export function FeedPostCard({
     }
   }
 
+  async function save() {
+    try {
+      await togglePostSave(post.id, post.saved);
+      onChanged?.({ ...post, saved: !post.saved });
+    } catch (caught) {
+      Alert.alert("Kaydet", caught instanceof Error ? caught.message : "Kayıt güncellenemedi.");
+    }
+  }
+
   return (
     <View style={{ backgroundColor: "#FFFFFF", paddingBottom: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingVertical: 10, gap: 10 }}>
         <Pressable onPress={openSalon}>
           {customerShare ? (
-            <InitialAvatar initial={displayName} size={32} />
+            <InitialAvatar initial={displayName} size={32} uri={post.authorAvatarUrl} />
           ) : (
             <SalonAvatar salon={post.salon} size={32} />
           )}
@@ -266,6 +360,9 @@ export function FeedPostCard({
           <Text style={{ color: "#111111", fontWeight: "700" }}>{displayName}</Text>
           {customerShare ? <AuthorPill /> : null}
         </Pressable>
+        {canFollow ? (
+          <FollowButton salonId={post.salon_id} following={following} onChange={(next) => onFollowChange?.(post.salon_id, next)} />
+        ) : null}
         <Pressable onPress={() => setMenu(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Gönderi menüsü">
           <Ionicons name="ellipsis-horizontal" size={20} color="#111111" />
         </Pressable>
@@ -311,6 +408,9 @@ export function FeedPostCard({
         <Pressable onPress={() => setCommentsOpen(true)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6 }} accessibilityRole="button" accessibilityLabel="Yorumlar">
           <Ionicons name="chatbubble-outline" size={22} color="#111111" />
           <Text style={{ color: "#111111", fontWeight: "600" }}>{post.comments_count}</Text>
+        </Pressable>
+        <Pressable onPress={() => void save()} hitSlop={8} accessibilityRole="button" accessibilityLabel={post.saved ? "Kaydı kaldır" : "Kaydet"}>
+          <Ionicons name={post.saved ? "bookmark" : "bookmark-outline"} size={22} color="#111111" />
         </Pressable>
         <View style={{ flex: 1 }} />
         <Pressable
@@ -633,7 +733,11 @@ export function StoryViewer({
             ))}
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <SalonAvatar salon={group.salon} size={32} />
+            {customerShare ? (
+              <InitialAvatar initial={displayName || "M"} size={32} uri={story.authorAvatarUrl} />
+            ) : (
+              <SalonAvatar salon={group.salon} size={32} />
+            )}
             <View style={{ flex: 1, gap: 2 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                 <Text style={{ color: "#FFFFFF", fontWeight: "700" }}>{displayName}</Text>
@@ -865,6 +969,7 @@ export function CommentsSheet({
                 return (
                   <View key={comment.id} style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 6 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      {salonAuthor ? null : <InitialAvatar initial={comment.author_display_name} size={28} uri={comment.authorAvatarUrl} />}
                       <Text style={{ color: colors.ink, fontWeight: "700" }}>{comment.author_display_name}</Text>
                       {salonAuthor ? <SalonBadge /> : null}
                       <Text style={{ color: colors.muted, fontSize: 12 }}>{formatRelativeTimeTr(comment.created_at)}</Text>
@@ -989,6 +1094,11 @@ export function LikersSheet({
                     gap: 8,
                   }}
                 >
+                  {liker.is_salon_owner ? (
+                    <SalonAvatar salon={{ name: liker.salon_name || liker.display_name, logo_path: liker.avatar_url, updated_at: liker.liked_at }} size={36} />
+                  ) : (
+                    <InitialAvatar initial={liker.display_name} size={36} uri={liker.avatar_url} />
+                  )}
                   <View style={{ flex: 1, gap: 4 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                       <Text style={{ color: colors.ink, fontWeight: "700" }}>
