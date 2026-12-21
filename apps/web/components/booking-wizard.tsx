@@ -51,7 +51,7 @@ import {
 } from "./booking-icons";
 import { MonthCalendar } from "./month-calendar";
 import { ThemeIconButton } from "./theme-toggle";
-import { Notice, cx, inputClass } from "./ui";
+import { ConsentCheck, Notice, cx, inputClass } from "./ui";
 
 export type BusyRow = { staff_id: string; starts_at: string; ends_at: string };
 
@@ -122,6 +122,7 @@ export function BookingWizard({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
+  const [consentInvalid, setConsentInvalid] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -257,7 +258,8 @@ export function BookingWizard({
       return;
     }
     if (!consent) {
-      setError("Devam etmek için aydınlatma metnini onaylayın.");
+      setConsentInvalid(true);
+      setError(null);
       return;
     }
     if (turnstileSiteKey && !captchaToken) {
@@ -620,23 +622,29 @@ export function BookingWizard({
                   >
                     Farklı kişi için bilgileri temizle
                   </button>
-                  <label className="flex items-start gap-2.5 text-sm leading-5">
-                    <input
-                      type="checkbox"
-                      className="mt-1 h-4 w-4 accent-[#c6a468]"
-                      checked={consent}
-                      onChange={(event) => setConsent(event.target.checked)}
-                      required
-                    />
-                    <span>
-                      Randevu oluşturmak amacıyla ad ve telefon bilgilerimin {salon.name} tarafından işlenmesini kabul
-                      ediyorum. Bilgileriniz yalnızca randevu takibi ve hatırlatma amacıyla kullanılır, üçüncü kişilerle
-                      paylaşılmaz.{" "}
-                      <Link href="/kvkk" className="font-semibold underline" target="_blank">
-                        (KVKK Aydınlatma Metni)
+                  <ConsentCheck
+                    checked={consent}
+                    invalid={consentInvalid}
+                    onChange={(value) => {
+                      setConsent(value);
+                      if (value) {
+                        setConsentInvalid(false);
+                        setError(null);
+                      }
+                    }}
+                    label={
+                      <>
+                        Randevu oluşturmak amacıyla ad ve telefon bilgilerimin {salon.name} tarafından işlenmesini kabul
+                        ediyorum. Bilgileriniz yalnızca randevu takibi ve hatırlatma amacıyla kullanılır, üçüncü kişilerle
+                        paylaşılmaz.
+                      </>
+                    }
+                    extra={
+                      <Link href="/kvkk" className="mt-1 inline-block font-semibold underline" target="_blank">
+                        KVKK metnini oku
                       </Link>
-                    </span>
-                  </label>
+                    }
+                  />
                   {turnstileSiteKey ? <Turnstile siteKey={turnstileSiteKey} onToken={setCaptchaToken} /> : null}
                 </div>
                 {error ? <Notice>{error}</Notice> : null}

@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import type { ReactElement, ReactNode } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -102,6 +103,69 @@ export function FormScroll({
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+const CHECKBOX_BORDER = "#64748B";
+const CHECKBOX_FILL = "#1C1916";
+
+export function ConsentCheckbox({
+  checked,
+  invalid,
+  onChange,
+  label,
+  extra,
+}: {
+  checked: boolean;
+  invalid?: boolean;
+  onChange: (value: boolean) => void;
+  label: ReactNode;
+  extra?: ReactNode;
+}) {
+  const colors = useColors();
+  const borderColor = invalid && !checked ? colors.bad : checked ? CHECKBOX_FILL : CHECKBOX_BORDER;
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked }}
+          onPress={() => onChange(!checked)}
+          hitSlop={8}
+          style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
+        >
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              marginTop: 2,
+              flexShrink: 0,
+              borderRadius: 6,
+              borderWidth: 2,
+              borderColor,
+              backgroundColor: checked ? CHECKBOX_FILL : "#FFFFFF",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {checked ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+          </View>
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked }}
+            onPress={() => onChange(!checked)}
+          >
+            {label}
+          </Pressable>
+          {extra}
+        </View>
+      </View>
+      {invalid && !checked ? (
+        <Text style={{ color: colors.bad, fontWeight: "600" }}>Devam etmek için KVKK onayını işaretleyin.</Text>
+      ) : null}
+    </View>
   );
 }
 

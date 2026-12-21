@@ -51,6 +51,17 @@ export default function CustomerLogin() {
         <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry />
         <RememberToggle checked={remember} onChange={setRemember} />
         <ActionButton label={pending ? "Giriliyor…" : "Giriş yap"} onPress={() => void submit()} disabled={pending} />
+        <Text
+          style={styles.link}
+          onPress={() =>
+            router.push({
+              pathname: "/musteri/sifre-sifirla",
+              params: phone.trim() ? { telefon: phone.trim() } : {},
+            })
+          }
+        >
+          Şifremi unuttum
+        </Text>
         <Text style={styles.link} onPress={() => router.push("/musteri/kayit")}>
           Kodum var, kayıt ol
         </Text>

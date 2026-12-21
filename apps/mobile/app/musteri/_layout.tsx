@@ -13,7 +13,7 @@ export default function CustomerLayout() {
   const router = useRouter();
   const colors = useColors();
   const [profile, setProfile] = useState<TabProfile>({ initial: "M" });
-  const bare = path.endsWith("/kayit") || path.endsWith("/giris");
+  const bare = path.endsWith("/kayit") || path.endsWith("/giris") || path.endsWith("/sifre-sifirla");
   useEffect(() => {
     if (!session || bare) return;
     void loadCustomer()

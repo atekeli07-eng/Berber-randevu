@@ -68,3 +68,60 @@ export function Notice({
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return <section className={cx("rounded-3xl border border-line bg-card p-5", className)}>{children}</section>;
 }
+
+export function ConsentCheck({
+  checked,
+  invalid,
+  onChange,
+  label,
+  extra,
+}: {
+  checked: boolean;
+  invalid?: boolean;
+  onChange: (value: boolean) => void;
+  label: ReactNode;
+  extra?: ReactNode;
+}) {
+  const showInvalid = Boolean(invalid && !checked);
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-start gap-2.5 text-sm leading-5">
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={checked}
+          aria-invalid={showInvalid || undefined}
+          onClick={() => onChange(!checked)}
+          className={cx(
+            "mt-0.5 inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] border-2",
+            checked
+              ? "border-[#1C1916] bg-[#1C1916] text-white"
+              : showInvalid
+                ? "border-bad bg-white"
+                : "border-[#64748B] bg-white",
+          )}
+        >
+          {checked ? (
+            <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true">
+              <path
+                d="M3.5 8.2 6.4 11l6.1-6.4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ) : null}
+        </button>
+        <div className="min-w-0 flex-1">
+          <button type="button" className="text-left" onClick={() => onChange(!checked)}>
+            {label}
+          </button>
+          {extra}
+        </div>
+      </div>
+      {showInvalid ? <p className="text-sm font-semibold text-bad">Devam etmek için KVKK onayını işaretleyin.</p> : null}
+    </div>
+  );
+}

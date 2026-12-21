@@ -180,6 +180,16 @@ export function CustomerAuth({
           </Button>
         </div>
       ) : null}
+      {mode === "giris" ? (
+        <p className="text-center text-sm">
+          <Link
+            className="font-semibold text-ink underline"
+            href={phone.trim() ? `/sifre-sifirla?rol=musteri&telefon=${encodeURIComponent(phone.trim())}` : "/sifre-sifirla?rol=musteri"}
+          >
+            Şifremi unuttum
+          </Link>
+        </p>
+      ) : null}
       <p className="text-center text-sm">
         {mode === "kayit" ? (
           <Link className="font-semibold text-metal" href={`/musteri/giris${code ? `?kod=${code}` : ""}`}>
