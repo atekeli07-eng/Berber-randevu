@@ -9,6 +9,7 @@ import { writeRememberMe } from "@/src/remember";
 import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
+import { LocationFields } from "@/src/location-picker";
 import { ActionButton, BrandMark, FormScroll, ScreenTitle } from "@/src/ui";
 
 export default function SalonSignupScreen() {
@@ -17,6 +18,8 @@ export default function SalonSignupScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const [salonName, setSalonName] = useState("");
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +52,7 @@ export default function SalonSignupScreen() {
         email: email.trim(),
         password,
         options: {
-          data: { salon_name: name },
+          data: { salon_name: name, salon_city: city, salon_district: district },
           emailRedirectTo: Linking.createURL("/"),
         },
       });
@@ -85,6 +88,14 @@ export default function SalonSignupScreen() {
           autoComplete="organization"
           placeholder="Kerem Berber"
           placeholderTextColor={colors.muted}
+        />
+        <LocationFields
+          city={city}
+          district={district}
+          onChange={(next) => {
+            setCity(next.city);
+            setDistrict(next.district);
+          }}
         />
         <Text style={styles.label}>E-posta</Text>
         <TextInput

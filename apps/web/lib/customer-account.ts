@@ -3,6 +3,7 @@ import {
   normalizePersonName,
   normalizeReferralCode,
   normalizeTurkishMobile,
+  parseOptionalLocation,
   translateError,
 } from "@berber/shared";
 import { createBrowserSupabase } from "./supabase/browser";
@@ -30,23 +31,29 @@ export async function registerAndSignIn(input: {
   phone: string;
   password: string;
   code: string;
+  city?: string;
+  district?: string;
 }): Promise<ReferralSalon> {
   const name = normalizePersonName(input.name);
   const phone = normalizeTurkishMobile(input.phone);
   const code = normalizeReferralCode(input.code);
   const email = phone ? customerAuthEmail(phone) : null;
+  const location = parseOptionalLocation(input.city ?? "", input.district ?? "");
   if (!name) throw new Error("Ad soyad en az 2 harf olmalı.");
   if (!phone || !email) throw new Error("Cep telefonunu 05xx xxx xx xx biçiminde girin.");
   if (!code) throw new Error("Davet kodu 6 karakter olmalı. 0, O, 1 ve I kullanılmaz.");
   if (input.password.length < 8 || input.password.length > 72) {
     throw new Error("Şifre 8 ile 72 karakter arasında olmalı.");
   }
+  if (!location.ok) throw new Error(location.error);
   const supabase = createBrowserSupabase();
   const { data, error } = await supabase.rpc("register_customer", {
     p_name: name,
     p_phone: phone,
     p_password: input.password,
     p_code: code,
+    p_city: location.city,
+    p_district: location.district,
   });
   if (error) throw new Error(translateError(error));
   const { error: signError } = await supabase.auth.signInWithPassword({ email, password: input.password });
@@ -74,4 +81,26 @@ export async function signInCustomer(phone: string, password: string, code?: str
   const { data, error: linkError } = await supabase.rpc("link_customer_salon", { p_code: clean });
   if (linkError) throw new Error(translateError(linkError));
   return (data as ReferralSalon | null)?.slug ?? null;
+}
+
+export async function updateCustomerProfile(input: {
+  name: string;
+  phone: string;
+  city?: string;
+  district?: string;
+}): Promise<void> {
+  const name = normalizePersonName(input.name);
+  const phone = normalizeTurkishMobile(input.phone);
+  const location = parseOptionalLocation(input.city ?? "", input.district ?? "");
+  if (!name) throw new Error("Ad soyad en az 2 harf olmalı.");
+  if (!phone) throw new Error("Cep telefonunu 05xx xxx xx xx biçiminde girin.");
+  if (!location.ok) throw new Error(location.error);
+  const supabase = createBrowserSupabase();
+  const { error } = await supabase.rpc("update_customer_profile", {
+    p_name: name,
+    p_phone: phone,
+    p_city: location.city ?? "",
+    p_district: location.district ?? "",
+  });
+  if (error) throw new Error(translateError(error));
 }

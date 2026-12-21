@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { translateAuthError } from "@/lib/errors";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { LocationFields } from "./location-picker";
 import { Button, Card, Field, Notice, inputClass } from "./ui";
 
 function PasswordField({
@@ -135,6 +136,8 @@ export function LoginForm({ missingConfig }: { missingConfig: boolean }) {
 export function SignupForm() {
   const router = useRouter();
   const [salonName, setSalonName] = useState("");
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -164,7 +167,7 @@ export function SignupForm() {
         email: email.trim(),
         password,
         options: {
-          data: { salon_name: name },
+          data: { salon_name: name, salon_city: city, salon_district: district },
           emailRedirectTo: `${window.location.origin}/panel`,
         },
       });
@@ -206,6 +209,14 @@ export function SignupForm() {
             placeholder="Kerem Berber"
           />
         </Field>
+        <LocationFields
+          city={city}
+          district={district}
+          onChange={(next) => {
+            setCity(next.city);
+            setDistrict(next.district);
+          }}
+        />
         <Field label="E-posta" hint="Panele bu adresle girersiniz.">
           <input
             id="signup-email"

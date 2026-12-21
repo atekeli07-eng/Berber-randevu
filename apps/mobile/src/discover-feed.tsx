@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { matchesShowcaseMediaFilter, type ShowcaseMediaFilter } from "@berber/shared";
+import { matchesSalonLocation, matchesShowcaseMediaFilter, type ShowcaseMediaFilter } from "@berber/shared";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +13,7 @@ import {
 } from "./showcase";
 import { loadFollowedSalonIds } from "./social";
 import { FeedPostCard, StoryStrip, StoryViewer, type ShowcaseAudience } from "./showcase-ui";
+import { LocationFilterBar } from "./location-picker";
 import { useTabScrollPadding } from "./tab-padding";
 import { useColors } from "./theme-context";
 
@@ -59,7 +60,8 @@ export function DiscoverFeed({
 }) {
   const colors = useColors();
   const bottomPad = useTabScrollPadding();
-  const [city, setCity] = useState("Tümü");
+  const [city, setCity] = useState<string | null>(null);
+  const [district, setDistrict] = useState<string | null>(null);
   const [mediaFilter, setMediaFilter] = useState<ShowcaseMediaFilter>("all");
   const [feedScope, setFeedScope] = useState<"all" | "following">("all");
   const [followed, setFollowed] = useState<Set<string>>(new Set());
@@ -68,16 +70,13 @@ export function DiscoverFeed({
   const [openStory, setOpenStory] = useState<StoryGroup | null>(null);
   const [reelId, setReelId] = useState<string | null>(null);
 
-  const cities = useMemo(() => {
-    const values = new Set<string>();
-    for (const salon of salons) {
-      if (salon.city?.trim()) values.add(salon.city.trim());
-    }
-    for (const post of posts) {
-      if (post.salon.city?.trim()) values.add(post.salon.city.trim());
-    }
-    return [...values].sort((a, b) => a.localeCompare(b, "tr"));
-  }, [posts, salons]);
+  const places = useMemo(() => {
+    const rows: Array<{ city?: string | null; district?: string | null }> = [];
+    for (const salon of salons) rows.push({ city: salon.city, district: salon.district });
+    for (const post of posts) rows.push({ city: post.salon.city, district: post.salon.district });
+    for (const group of stories) rows.push({ city: group.salon.city, district: group.salon.district });
+    return rows;
+  }, [posts, salons, stories]);
 
   useEffect(() => {
     if (audience !== "customer") return;
@@ -87,7 +86,7 @@ export function DiscoverFeed({
   }, [audience, refreshing, posts.length]);
 
   const visiblePosts = posts.filter((post) => {
-    const cityOk = city === "Tümü" || (post.salon.city ?? "").toLocaleLowerCase("tr") === city.toLocaleLowerCase("tr");
+    const cityOk = matchesSalonLocation(post.salon, city, district);
     const followOk = audience !== "customer" || feedScope === "all" || followed.has(post.salon_id);
     return cityOk && followOk && matchesShowcaseMediaFilter(post.media_type, mediaFilter);
   });
@@ -108,7 +107,7 @@ export function DiscoverFeed({
   }, [audience, identity.salon, identity.userId, stories]);
 
   const visibleStories = stories.filter((group) => {
-    const cityOk = city === "Tümü" || (group.salon.city ?? "").toLocaleLowerCase("tr") === city.toLocaleLowerCase("tr");
+    const cityOk = matchesSalonLocation(group.salon, city, district);
     const followOk = audience !== "customer" || feedScope === "all" || followed.has(group.salon.id);
     if (!cityOk || !followOk) return false;
     if (audience === "salon" && identity.salon && group.salon.id === identity.salon.id) return false;
@@ -120,7 +119,7 @@ export function DiscoverFeed({
   });
 
   const reels = posts.filter((post) => post.media_type === "video");
-  const title = feedScope === "following" ? "Takip" : city === "Tümü" ? "Keşfet" : city;
+  const title = feedScope === "following" ? "Takip" : "Keşfet";
 
   function blockSalonFromFeed(salonId: string) {
     onPostsChange((current) => current.filter((item) => item.salon_id !== salonId));
@@ -164,7 +163,7 @@ export function DiscoverFeed({
         <Pressable
           onPress={() => setFilterOpen(true)}
           accessibilityRole="button"
-          accessibilityLabel="Şehir ve içerik filtresi"
+          accessibilityLabel="İçerik filtresi"
           style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 8 }}
         >
           <Text style={{ color: "#111111", fontSize: 20, fontWeight: "800" }}>{title}</Text>
@@ -178,6 +177,17 @@ export function DiscoverFeed({
         >
           <Ionicons name="heart-outline" size={24} color="#111111" />
         </Pressable>
+      </View>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+        <LocationFilterBar
+          city={city}
+          district={district}
+          places={places}
+          onChange={(next) => {
+            setCity(next.city);
+            setDistrict(next.district);
+          }}
+        />
       </View>
       <ScrollView
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -235,12 +245,9 @@ export function DiscoverFeed({
       </ScrollView>
       <FilterSheet
         visible={filterOpen}
-        cities={cities}
-        city={city}
         mediaFilter={mediaFilter}
         feedScope={feedScope}
         showFollowScope={audience === "customer"}
-        onCity={setCity}
         onMedia={setMediaFilter}
         onFeedScope={setFeedScope}
         onClose={() => setFilterOpen(false)}
@@ -290,23 +297,17 @@ export function DiscoverFeed({
 
 function FilterSheet({
   visible,
-  cities,
-  city,
   mediaFilter,
   feedScope,
   showFollowScope,
-  onCity,
   onMedia,
   onFeedScope,
   onClose,
 }: {
   visible: boolean;
-  cities: string[];
-  city: string;
   mediaFilter: ShowcaseMediaFilter;
   feedScope: "all" | "following";
   showFollowScope: boolean;
-  onCity: (value: string) => void;
   onMedia: (value: ShowcaseMediaFilter) => void;
   onFeedScope: (value: "all" | "following") => void;
   onClose: () => void;
@@ -335,11 +336,6 @@ function FilterSheet({
               <View style={{ height: 8 }} />
             </>
           ) : null}
-          <FilterRow label="Tüm şehirler" active={city === "Tümü"} onPress={() => onCity("Tümü")} />
-          {cities.map((item) => (
-            <FilterRow key={item} label={item} active={city === item} onPress={() => onCity(item)} />
-          ))}
-          <View style={{ height: 8 }} />
           {(
             [
               { id: "all", label: "Tümü" },

@@ -8,6 +8,7 @@ import { headingFont } from "@/src/fonts";
 import { lookupReferral, registerCustomer, type ReferralSalon } from "@/src/customer";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
+import { LocationFields } from "@/src/location-picker";
 import { ActionButton, FormScroll } from "@/src/ui";
 
 export default function CustomerSignup() {
@@ -22,6 +23,8 @@ export default function CustomerSignup() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -60,7 +63,7 @@ export default function CustomerSignup() {
     setPending(true);
     setError(null);
     try {
-      await registerCustomer({ name, phone, password, code: salon.referral_code });
+      await registerCustomer({ name, phone, password, code: salon.referral_code, city, district });
       router.replace("/musteri");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Kayıt tamamlanamadı.");
@@ -99,6 +102,14 @@ export default function CustomerSignup() {
             <TextInput style={styles.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
             <Text style={styles.label}>Şifre</Text>
             <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry />
+            <LocationFields
+              city={city}
+              district={district}
+              onChange={(next) => {
+                setCity(next.city);
+                setDistrict(next.district);
+              }}
+            />
             <ActionButton label={pending ? "Kaydediliyor…" : "Kayıt ol ve randevuya geç"} onPress={() => void submit()} disabled={pending} />
           </View>
         ) : null}

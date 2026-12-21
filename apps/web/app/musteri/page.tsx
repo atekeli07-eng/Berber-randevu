@@ -2,6 +2,7 @@ import { CUSTOMER_EMAIL_DOMAIN, customerCancelHint, formatLongDate, formatSlotTi
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AddSalon } from "@/components/add-salon";
+import { CustomerProfileForm } from "@/components/customer-profile-form";
 import { CancelMine } from "@/components/cancel-mine";
 import { CustomerSignOut } from "@/components/customer-sign-out";
 import { HideAppointmentButton } from "@/components/hide-appointment";
@@ -21,6 +22,8 @@ export default async function CustomerHomePage() {
   if (!user?.email?.endsWith(`@${CUSTOMER_EMAIL_DOMAIN}`)) redirect("/musteri/giris");
   const { data: customer } = await supabase.from("customers").select("name, phone").eq("id", user.id).maybeSingle();
   if (!customer) redirect("/musteri/giris");
+  const profileQuery = await supabase.from("user_profiles").select("city, district").eq("user_id", user.id).maybeSingle();
+  const profile = profileQuery.error ? null : profileQuery.data;
   const { data: links } = await supabase.from("customer_salons").select("salon:salons(name, slug)").eq("customer_id", user.id);
   const salons = ((links ?? []) as Array<{ salon: { name: string; slug: string } | { name: string; slug: string }[] | null }>)
     .map((row) => (Array.isArray(row.salon) ? row.salon[0] : row.salon))
@@ -40,6 +43,12 @@ export default async function CustomerHomePage() {
         {customer.name} · {customer.phone}
       </p>
       <p className="mt-1 text-xs text-muted">Aynı hesap uygulamada da açılır.</p>
+      <CustomerProfileForm
+        name={customer.name}
+        phone={customer.phone}
+        city={profile?.city ?? ""}
+        district={profile?.district ?? ""}
+      />
       <h2 className="mt-8 font-serif text-3xl font-semibold">Salonlarım</h2>
       <ul className="mt-2 space-y-2">
         {salons.map((salon) => (

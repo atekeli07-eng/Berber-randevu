@@ -9,6 +9,7 @@ import { askAvatarPhotoSource, pickAvatarPhoto, removeCustomerAvatar, uploadCust
 import { BackLink } from "@/src/menu-sheet";
 import { resolveAvatarUri } from "@/src/social";
 import { useColors } from "@/src/theme-context";
+import { LocationFields } from "@/src/location-picker";
 import { ActionButton, FormScroll } from "@/src/ui";
 import { InitialAvatar } from "@/src/showcase-ui";
 
@@ -17,6 +18,8 @@ export default function CustomerProfileEditScreen() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
   const [avatarPath, setAvatarPath] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +33,8 @@ export default function CustomerProfileEditScreen() {
       setUserId(profile.id);
       setName(profile.name);
       setPhone(formatTurkishMobile(profile.phone));
+      setCity(profile.city ?? "");
+      setDistrict(profile.district ?? "");
       setAvatarPath(profile.avatar_url ?? null);
       setError(null);
     } catch (caught) {
@@ -91,7 +96,7 @@ export default function CustomerProfileEditScreen() {
     setPending(true);
     setError(null);
     try {
-      await updateCustomerProfile({ name, phone });
+      await updateCustomerProfile({ name, phone, city, district });
       router.replace("/musteri/profil");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Profil kaydedilemedi.");
@@ -156,6 +161,15 @@ export default function CustomerProfileEditScreen() {
             borderRadius: 16,
             paddingHorizontal: 14,
             paddingVertical: 12,
+          }}
+        />
+        <LocationFields
+          city={city}
+          district={district}
+          extraPlaces={[{ city, district }]}
+          onChange={(next) => {
+            setCity(next.city);
+            setDistrict(next.district);
           }}
         />
         <ActionButton label={pending ? "Kaydediliyor…" : "Kaydet"} onPress={() => void save()} disabled={pending} />

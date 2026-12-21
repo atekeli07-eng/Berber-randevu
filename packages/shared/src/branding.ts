@@ -3,6 +3,7 @@ import {
   SALON_IMAGE_MAX_BYTES,
   SALON_MEDIA_BUCKET,
 } from "./constants";
+import { parseOptionalLocation } from "./turkey-locations";
 
 const INSTAGRAM_RE = /^[A-Za-z0-9._]{1,30}$/;
 const SALON_PHONE_RE = /^0\d{10}$/;
@@ -92,14 +93,8 @@ export function parseSalonProfile(input: SalonProfileInput): { ok: true; value: 
   }
   const address = optionalText(input.address, 160, "Sokak");
   if (!address.ok) return address;
-  const districtRaw = collapse(input.district);
-  if (districtRaw && districtRaw.length < 2) {
-    return { ok: false, error: "İlçe en az 2 karakter olmalı." };
-  }
-  const district = optionalText(input.district, 80, "İlçe");
-  if (!district.ok) return district;
-  const city = optionalText(input.city, 80, "Şehir");
-  if (!city.ok) return city;
+  const location = parseOptionalLocation(input.city, input.district);
+  if (!location.ok) return location;
   const description = optionalText(input.description, 500, "Tanıtım");
   if (!description.ok) return description;
   const hours = optionalText(input.hoursSummary, 160, "Çalışma saati özeti");
@@ -131,8 +126,8 @@ export function parseSalonProfile(input: SalonProfileInput): { ok: true; value: 
     value: {
       name,
       address: address.value,
-      district: district.value,
-      city: city.value,
+      district: location.district,
+      city: location.city,
       phone,
       description: description.value,
       maps_url: mapsUrl,
