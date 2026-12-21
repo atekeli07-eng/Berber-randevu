@@ -4,6 +4,8 @@ const projectId = process.env.EAS_PROJECT_ID ?? "634355ec-5603-4efa-a2b7-073e67e
 
 /** src/theme.ts LIGHT_BACKGROUND. Expo yapılandırması TS modülü içe aktaramaz. */
 const LIGHT_BACKGROUND = "#F6F3EE";
+/** Onaylı açık logo zemini. Android adaptive ikon bu renkte durur. */
+const LOGO_FIELD = "#FDF9F0";
 /** src/theme.ts BRAND_MARK_SIZE. Intro plakasıyla aynı dp. */
 const BRAND_MARK_SIZE = 168;
 
@@ -51,7 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundImage: "./assets/adaptive-icon-background.png",
-      backgroundColor: "#000000",
+      backgroundColor: LOGO_FIELD,
     },
   },
   plugins: [
