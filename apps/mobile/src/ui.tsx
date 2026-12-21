@@ -23,36 +23,14 @@ export function ThemeSwitch() {
   return null;
 }
 
-/** Yerel açılış görseliyle aynı plaka. Gölge yalnızca ekran içi markada durur. */
-export function BrandPlate({ shadow = true }: { shadow?: boolean }) {
-  const colors = useColors();
+/** Yerel açılış görseliyle aynı marka. Zemin sayfa rengiyle aynıdır, kutu yoktur. */
+export function BrandPlate() {
   return (
-    <View
-      style={{
-        width: BRAND_MARK_SIZE,
-        height: BRAND_MARK_SIZE,
-        borderRadius: 32,
-        overflow: "hidden",
-        backgroundColor: "#020203",
-        borderWidth: 1,
-        borderColor: colors.line,
-        ...(shadow
-          ? {
-              shadowColor: "#1C1916",
-              shadowOpacity: 0.16,
-              shadowRadius: 18,
-              shadowOffset: { width: 0, height: 8 },
-              elevation: 6,
-            }
-          : null),
-      }}
-    >
-      <Image
-        source={require("../assets/icon.png")}
-        style={{ width: BRAND_MARK_SIZE, height: BRAND_MARK_SIZE }}
-        accessibilityLabel="Berberimrandevu logosu"
-      />
-    </View>
+    <Image
+      source={require("../assets/splash-icon.png")}
+      style={{ width: BRAND_MARK_SIZE, height: BRAND_MARK_SIZE, backgroundColor: LIGHT_BACKGROUND }}
+      accessibilityLabel="Berberimrandevu logosu"
+    />
   );
 }
 

@@ -9,7 +9,7 @@ import { BrandPlate } from "./ui";
 const WORD_GAP = 14;
 
 /**
- * Yerel açılış ekranı aynı plakayı aynı zeminde ortalar.
+ * Yerel açılış ekranı aynı markayı aynı zeminde ortalar.
  * İlk kare onunla çakışır; yazı sonra belirir, örtü solar.
  */
 export function IntroOverlay({ onDone }: { onDone: () => void }) {
@@ -37,7 +37,7 @@ export function IntroOverlay({ onDone }: { onDone: () => void }) {
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.cover, { opacity }]} pointerEvents="auto">
-      <BrandPlate shadow={false} />
+      <BrandPlate />
       <Animated.Text
         style={{
           position: "absolute",
