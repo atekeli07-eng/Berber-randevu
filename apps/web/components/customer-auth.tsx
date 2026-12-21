@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { lookupReferral, registerAndSignIn, signInCustomer, type ReferralSalon } from "@/lib/customer-account";
+import { LocationFields } from "./location-picker";
 import { Button, Notice, inputClass } from "./ui";
 
 export function CustomerAuth({
@@ -34,6 +35,8 @@ export function CustomerAuth({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -97,7 +100,7 @@ export function CustomerAuth({
         return;
       }
       if (mode === "kayit") {
-        const joined = await registerAndSignIn({ name, phone, password, code: salon!.referral_code });
+        const joined = await registerAndSignIn({ name, phone, password, code: salon!.referral_code, city, district });
         router.push(`/s/${joined.slug}`);
         router.refresh();
         return;
@@ -175,6 +178,16 @@ export function CustomerAuth({
             />
             {mode === "kayit" ? <span className="mt-1 block text-xs text-muted">En az 8 karakter. Aynı hesap uygulamada da açılır.</span> : null}
           </label>
+          {mode === "kayit" ? (
+            <LocationFields
+              city={city}
+              district={district}
+              onChange={(next) => {
+                setCity(next.city);
+                setDistrict(next.district);
+              }}
+            />
+          ) : null}
           <Button type="button" className="w-full" disabled={pending} onClick={() => void submit()}>
             {pending ? "Kaydediliyor…" : mode === "kayit" ? "Kayıt ol ve randevuya geç" : "Giriş yap"}
           </Button>

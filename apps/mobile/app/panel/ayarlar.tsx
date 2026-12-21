@@ -19,6 +19,7 @@ import { getSupabase } from "@/src/supabase";
 import type { Palette } from "@/src/theme";
 import { useColors } from "@/src/theme-context";
 import { BackLink } from "@/src/menu-sheet";
+import { LocationFields } from "@/src/location-picker";
 import { ActionButton, FormScroll, ScreenTitle } from "@/src/ui";
 
 export default function SettingsScreen() {
@@ -199,8 +200,15 @@ export default function SettingsScreen() {
             <Field label="Salon adı" value={name} onChangeText={setName} />
             <Field label="Telefon" value={phone} onChangeText={setPhone} keyboard="phone-pad" />
             <Field label="Sokak" value={address} onChangeText={setAddress} />
-            <Field label="İlçe" value={district} onChangeText={setDistrict} />
-            <Field label="Şehir" value={city} onChangeText={setCity} />
+            <LocationFields
+              city={city}
+              district={district}
+              extraPlaces={[{ city: salon?.city, district: salon?.district }]}
+              onChange={(next) => {
+                setCity(next.city);
+                setDistrict(next.district);
+              }}
+            />
             <Field label="Tanıtım" value={description} onChangeText={setDescription} multiline />
             <Field label="Çalışma saati özeti" value={hoursSummary} onChangeText={setHoursSummary} />
             <Field label="Google Maps bağlantısı" value={mapsUrl} onChangeText={setMapsUrl} />

@@ -16,6 +16,7 @@ import { translateError } from "@/lib/errors";
 import { resizeSalonImage } from "@/lib/image";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { CopyLink } from "./copy-link";
+import { LocationFields } from "./location-picker";
 import { ReferralCard } from "./referral-card";
 import { Button, Card, Field, Notice, inputClass } from "./ui";
 
@@ -236,14 +237,15 @@ export function SalonForm({ salon }: { salon: Salon }) {
           <Field label="Sokak ve kapı no">
             <input className={inputClass} value={address} onChange={(event) => setAddress(event.target.value)} />
           </Field>
-          <div className="grid gap-3 md:grid-cols-2">
-            <Field label="İlçe">
-              <input className={inputClass} value={district} onChange={(event) => setDistrict(event.target.value)} />
-            </Field>
-            <Field label="Şehir">
-              <input className={inputClass} value={city} onChange={(event) => setCity(event.target.value)} />
-            </Field>
-          </div>
+          <LocationFields
+            city={city}
+            district={district}
+            extraPlaces={[{ city: salon.city, district: salon.district }]}
+            onChange={(next) => {
+              setCity(next.city);
+              setDistrict(next.district);
+            }}
+          />
           <Field label="Kısa tanıtım" hint="Randevu sayfasında salon adının altında görünür. Örnek: Erkek kuaförü">
             <textarea className={`${inputClass} h-28 py-3`} value={description} onChange={(event) => setDescription(event.target.value)} />
           </Field>

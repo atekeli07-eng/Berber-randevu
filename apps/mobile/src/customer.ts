@@ -5,6 +5,7 @@ import {
   normalizePersonName,
   normalizeReferralCode,
   normalizeTurkishMobile,
+  parseOptionalLocation,
   translateError,
   type BookAppointmentResult,
   type DayOff,
@@ -30,6 +31,8 @@ export type CustomerProfile = {
   name: string;
   phone: string;
   avatar_url?: string | null;
+  city?: string | null;
+  district?: string | null;
 };
 
 export type CustomerAppointment = {
@@ -64,23 +67,29 @@ export async function registerCustomer(input: {
   phone: string;
   password: string;
   code: string;
+  city?: string;
+  district?: string;
 }): Promise<void> {
   const name = normalizePersonName(input.name);
   const phone = normalizeTurkishMobile(input.phone);
   const code = normalizeReferralCode(input.code);
   const email = phone ? customerAuthEmail(phone) : null;
+  const location = parseOptionalLocation(input.city ?? "", input.district ?? "");
   if (!name) throw new Error("Ad soyad en az 2 harf olmalı.");
   if (!phone || !email) throw new Error("Cep telefonunu 05xx xxx xx xx biçiminde girin.");
   if (!code) throw new Error("Davet kodu 6 karakter olmalı. 0, O, 1 ve I kullanılmaz.");
   if (input.password.length < 8 || input.password.length > 72) {
     throw new Error("Şifre 8 ile 72 karakter arasında olmalı.");
   }
+  if (!location.ok) throw new Error(location.error);
   const supabase = getSupabase();
   const { error } = await supabase.rpc("register_customer", {
     p_name: name,
     p_phone: phone,
     p_password: input.password,
     p_code: code,
+    p_city: location.city,
+    p_district: location.district,
   });
   if (error) throw new Error(translateError(error));
   const { error: signError } = await supabase.auth.signInWithPassword({ email, password: input.password });
@@ -101,26 +110,48 @@ export async function loadCustomer(): Promise<CustomerProfile | null> {
   if (!userData.user) return null;
   const [{ data, error }, profile] = await Promise.all([
     supabase.from("customers").select("id, name, phone").eq("id", userData.user.id).maybeSingle(),
-    supabase.from("user_profiles").select("avatar_url, display_name").eq("user_id", userData.user.id).maybeSingle(),
+    supabase.from("user_profiles").select("avatar_url, display_name, city, district").eq("user_id", userData.user.id).maybeSingle(),
   ]);
+  const profileRow = profile.error
+    ? await supabase.from("user_profiles").select("avatar_url, display_name").eq("user_id", userData.user.id).maybeSingle()
+    : profile;
   if (error) throw new Error(translateError(error));
   if (!data) return null;
   const row = data as CustomerProfile;
-  const publicProfile = profile.data as { avatar_url?: string | null; display_name?: string | null } | null;
+  const publicProfile = profileRow.data as {
+    avatar_url?: string | null;
+    display_name?: string | null;
+    city?: string | null;
+    district?: string | null;
+  } | null;
   return {
     ...row,
     name: publicProfile?.display_name?.trim() || row.name,
     avatar_url: publicProfile?.avatar_url ?? null,
+    city: publicProfile?.city ?? null,
+    district: publicProfile?.district ?? null,
   };
 }
 
-export async function updateCustomerProfile(input: { name: string; phone: string }): Promise<CustomerProfile> {
+export async function updateCustomerProfile(input: {
+  name: string;
+  phone: string;
+  city?: string;
+  district?: string;
+}): Promise<CustomerProfile> {
   const name = normalizePersonName(input.name);
   const phone = normalizeTurkishMobile(input.phone);
+  const location = parseOptionalLocation(input.city ?? "", input.district ?? "");
   if (!name) throw new Error("Ad soyad en az 2 harf olmalı.");
   if (!phone) throw new Error("Cep telefonunu 05xx xxx xx xx biçiminde girin.");
+  if (!location.ok) throw new Error(location.error);
   const supabase = getSupabase();
-  const { error } = await supabase.rpc("update_customer_profile", { p_name: name, p_phone: phone });
+  const { error } = await supabase.rpc("update_customer_profile", {
+    p_name: name,
+    p_phone: phone,
+    p_city: location.city ?? "",
+    p_district: location.district ?? "",
+  });
   if (error) throw new Error(translateError(error));
   const { error: authError } = await supabase.auth.updateUser({ data: { full_name: name, phone } });
   if (authError) throw new Error(translateError(authError));

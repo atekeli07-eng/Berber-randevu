@@ -1,10 +1,11 @@
-import { matchesShowcaseQuery, salonAcceptsBookings, salonPlaceLine } from "@berber/shared";
+import { matchesSalonLocation, matchesShowcaseQuery, salonAcceptsBookings, salonPlaceLine } from "@berber/shared";
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { bookingHref, type FeedPost, type ShowcaseSalon, type StoryGroup } from "./showcase";
 import { loadFollowedSalonIds } from "./social";
 import { FollowButton, SalonAvatar, type ShowcaseAudience } from "./showcase-ui";
+import { LocationFilterBar } from "./location-picker";
 import { useTabScrollPadding } from "./tab-padding";
 import { useColors } from "./theme-context";
 
@@ -23,7 +24,8 @@ export function SearchDiscover({
   const router = useRouter();
   const bottomPad = useTabScrollPadding();
   const [query, setQuery] = useState("");
-  const [city, setCity] = useState("Tümü");
+  const [city, setCity] = useState<string | null>(null);
+  const [district, setDistrict] = useState<string | null>(null);
   const [followed, setFollowed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -33,19 +35,10 @@ export function SearchDiscover({
       .catch(() => setFollowed(new Set()));
   }, [audience, salons.length]);
 
-  const cities = useMemo(() => {
-    const values = new Set<string>();
-    for (const salon of salons) {
-      if (salon.city?.trim()) values.add(salon.city.trim());
-    }
-    return ["Tümü", ...[...values].sort((a, b) => a.localeCompare(b, "tr"))];
-  }, [salons]);
-
   const visible = salons.filter((salon) => {
-    const cityOk = city === "Tümü" || (salon.city ?? "").toLocaleLowerCase("tr") === city.toLocaleLowerCase("tr");
     const salonPosts = posts.filter((post) => post.salon_id === salon.id);
     return (
-      cityOk &&
+      matchesSalonLocation(salon, city, district) &&
       matchesShowcaseQuery(query, [
         salon.name,
         salon.city,
@@ -73,22 +66,15 @@ export function SearchDiscover({
             color: "#111111",
           }}
         />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {cities.map((item) => (
-            <Pressable
-              key={item}
-              onPress={() => setCity(item)}
-              style={{
-                borderRadius: 999,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                backgroundColor: city === item ? "rgba(0,0,0,0.06)" : "#F6F4F0",
-              }}
-            >
-              <Text style={{ color: "#111111", fontWeight: city === item ? "800" : "600" }}>{item === "Tümü" ? "Tüm şehirler" : item}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <LocationFilterBar
+          city={city}
+          district={district}
+          places={salons}
+          onChange={(next) => {
+            setCity(next.city);
+            setDistrict(next.district);
+          }}
+        />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottomPad, gap: 10 }}>
         {visible.length === 0 ? <Text style={{ color: colors.muted, paddingTop: 12 }}>Salon bulunamadı</Text> : null}
