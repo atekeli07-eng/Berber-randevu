@@ -85,6 +85,17 @@ export default function LoginScreen() {
         />
         <RememberToggle checked={remember} onChange={setRemember} />
         <ActionButton label={pending ? "Giriliyor…" : "Giriş yap"} onPress={submit} disabled={pending || Boolean(configError)} />
+        <Text
+          style={styles.link}
+          onPress={() =>
+            router.push({
+              pathname: "/sifre-sifirla",
+              params: email.trim() ? { email: email.trim() } : {},
+            })
+          }
+        >
+          Şifremi unuttum
+        </Text>
         <Text style={styles.link} onPress={() => router.push("/kayit")}>
           Salonunuz yok mu? Salon kaydı
         </Text>

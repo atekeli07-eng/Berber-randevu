@@ -118,7 +118,7 @@ export function LoginForm({ missingConfig }: { missingConfig: boolean }) {
         </Button>
       </form>
       <p className="mt-4 text-sm text-muted">
-        <Link href="/sifre-sifirla" className="underline">
+        <Link href={email.trim() ? `/sifre-sifirla?email=${encodeURIComponent(email.trim())}` : "/sifre-sifirla"} className="underline">
           Şifremi unuttum
         </Link>
       </p>
@@ -245,67 +245,3 @@ export function SignupForm() {
   );
 }
 
-export function ResetForm() {
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!isValidEmail(email)) {
-      setError("Geçerli bir e-posta yazın. Kayıt olduğunuz adresi kullanın.");
-      return;
-    }
-    setPending(true);
-    setError(null);
-    try {
-      const supabase = createBrowserSupabase();
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/giris`,
-      });
-      if (resetError) {
-        setError(translateAuthError(resetError));
-        return;
-      }
-      setInfo("Bağlantı gönderildi. Birkaç dakika içinde gelmezse gereksiz klasörüne bakın.");
-    } catch (caught) {
-      setError(translateAuthError(caught));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <Card>
-      <p className="text-xs font-semibold tracking-[0.16em] text-gold">HESAP</p>
-      <h1 className="mt-2 font-serif text-4xl">Şifrenizi yenileyin</h1>
-      <p className="mt-2 text-sm leading-6 text-muted">Kayıtlı e-postanıza tek kullanımlık bir bağlantı gider.</p>
-      <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
-        {error ? <Notice>{error}</Notice> : null}
-        {info ? <Notice tone="good">{info}</Notice> : null}
-        <Field label="E-posta">
-          <input
-            id="reset-email"
-            className={inputClass}
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoComplete="email"
-            inputMode="email"
-            required
-            placeholder="ad@salon.com"
-          />
-        </Field>
-        <Button type="submit" className="w-full" disabled={pending}>
-          {pending ? "Gönderiliyor…" : "Bağlantı gönder"}
-        </Button>
-      </form>
-      <p className="mt-4 text-sm text-muted">
-        <Link href="/giris" className="underline">
-          Girişe dön
-        </Link>
-      </p>
-    </Card>
-  );
-}

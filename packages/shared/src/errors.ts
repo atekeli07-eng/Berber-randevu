@@ -20,13 +20,25 @@ export function translateAuthError(error: unknown): string {
   if (message.includes("email not confirmed")) {
     return "E-postanız henüz onaylanmamış. Gelen kutunuzu kontrol edin.";
   }
+  if (
+    message.includes("expired") ||
+    message.includes("invalid token") ||
+    message.includes("otp_expired") ||
+    message.includes("flow state") ||
+    message.includes("code verifier")
+  ) {
+    return "Bağlantı geçersiz veya süresi dolmuş. Yeni bir sıfırlama bağlantısı isteyin.";
+  }
+  if (message.includes("same password") || message.includes("different from the old")) {
+    return "Yeni şifre eskisinden farklı olmalı.";
+  }
   if (message.includes("password")) {
     return "Şifre en az 8 karakter olmalı.";
   }
   if (message.includes("unable to validate email") || message.includes("invalid email")) {
     return "Geçerli bir e-posta girin.";
   }
-  if (message.includes("rate limit") || message.includes("too many")) {
+  if (message.includes("rate limit") || message.includes("too many") || message.includes("over_email_send_rate_limit")) {
     return "Çok fazla deneme yapıldı. Biraz sonra tekrar deneyin.";
   }
   if (TURKISH.test(rawMessage(error))) return rawMessage(error);

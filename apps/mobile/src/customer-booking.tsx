@@ -10,6 +10,7 @@ import {
   normalizeTurkishMobile,
   weekdayIndex,
   addCalendarDays,
+  webBaseUrl,
   type BookAppointmentResult,
   type BookingStaffDay,
   type DayOff,
@@ -19,11 +20,12 @@ import {
   type WorkingHour,
 } from "@berber/shared";
 import { useMemo, useState } from "react";
+import * as Linking from "expo-linking";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { addToDeviceCalendar, calendarResultCopy } from "./reminders";
 import { headingFont } from "./fonts";
 import { useTheme } from "./theme-context";
-import { ActionButton } from "./ui";
+import { ActionButton, ConsentCheckbox } from "./ui";
 
 const ANY = "any";
 const HEADS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
@@ -75,6 +77,7 @@ export function CustomerBooking({
   const [name, setName] = useState(initialName);
   const [phone, setPhone] = useState(initialPhone);
   const [consent, setConsent] = useState(false);
+  const [consentInvalid, setConsentInvalid] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<BookAppointmentResult | null>(null);
@@ -129,7 +132,11 @@ export function CustomerBooking({
     const cleanPhone = normalizeTurkishMobile(phone);
     if (!cleanName) return setError("Ad soyad en az 2 harf olmalı.");
     if (!cleanPhone) return setError("Cep telefonunu 05xx xxx xx xx biçiminde girin.");
-    if (!consent) return setError("Devam etmek için aydınlatma metnini onaylayın.");
+    if (!consent) {
+      setConsentInvalid(true);
+      setError(null);
+      return;
+    }
     const chosen = grid.find((slot) => slot.startsAt.toISOString() === slotIso);
     const candidates = (chosen?.staffIds ?? []).filter((id) => anyStaff || id === staffId);
     if (candidates.length === 0) return setError("Bu saat doldu. Başka bir saat seçin.");
@@ -306,23 +313,32 @@ export function CustomerBooking({
         <View style={{ gap: 10 }}>
           <Field label="Ad Soyad" value={name} onChange={setName} />
           <Field label="Telefon" value={phone} onChange={setPhone} keyboard="phone-pad" />
-          <Pressable onPress={() => setConsent((value) => !value)} style={{ flexDirection: "row", gap: 10 }}>
-            <View
-              style={{
-                width: 22,
-                height: 22,
-                borderRadius: 4,
-                borderWidth: 1,
-                borderColor: colors.line,
-                backgroundColor: consent ? colors.metal : colors.card,
-              }}
-            />
-            <Text style={{ color: colors.ink, flex: 1, lineHeight: 20 }}>
-              Randevu oluşturmak amacıyla ad ve telefon bilgilerimin {salon.name} tarafından işlenmesini kabul ediyorum.
-              Bilgileriniz yalnızca randevu takibi ve hatırlatma amacıyla kullanılır, üçüncü kişilerle paylaşılmaz. (KVKK
-              Aydınlatma Metni)
-            </Text>
-          </Pressable>
+          <ConsentCheckbox
+            checked={consent}
+            invalid={consentInvalid}
+            onChange={(value) => {
+              setConsent(value);
+              if (value) {
+                setConsentInvalid(false);
+                setError(null);
+              }
+            }}
+            label={
+              <Text style={{ color: colors.ink, lineHeight: 20 }}>
+                Randevu oluşturmak amacıyla ad ve telefon bilgilerimin {salon.name} tarafından işlenmesini kabul ediyorum.
+                Bilgileriniz yalnızca randevu takibi ve hatırlatma amacıyla kullanılır, üçüncü kişilerle paylaşılmaz.
+              </Text>
+            }
+            extra={
+              <Pressable
+                onPress={() => {
+                  void Linking.openURL(`${webBaseUrl(process.env.EXPO_PUBLIC_SITE_URL)}/kvkk`);
+                }}
+              >
+                <Text style={{ color: colors.clay, fontWeight: "700", marginTop: 6 }}>KVKK metnini oku</Text>
+              </Pressable>
+            }
+          />
           <ActionButton label={pending ? "Kaydediliyor…" : "Randevuyu onayla"} onPress={() => void submit()} disabled={pending} />
         </View>
       ) : null}
